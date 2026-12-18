@@ -30,7 +30,11 @@
   --w-crimson: 165 24 47;
 }
 html {
-  scroll-padding-top: 64px;
+  scroll-padding-top: 65px;
+  scroll-snap-type: y proximity;
+}
+.witness main > section {
+  scroll-snap-align: start;
 }
 body {
   background: rgb(var(--w-obsidian));
