@@ -1,6 +1,5 @@
 "use server";
 import { canAudit } from "@/lib/audit-access";
-import { headers } from "next/headers";
 import { readReview, writeReview } from "@/lib/visibility/review/store";
 import type { ReviewDraft } from "@/lib/visibility/types";
 import { generateQuestions } from "@/lib/visibility/discovery";
@@ -8,7 +7,7 @@ import { liveDependencies } from "@/lib/visibility/discovery/live";
 import { issue } from "@/lib/visibility/review/rules";
 
 export async function auditAccess() {
-  return canAudit(headers());
+  return canAudit();
 }
 export async function save(
   id: string,

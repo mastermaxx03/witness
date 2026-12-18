@@ -7,25 +7,16 @@ function isLocal(headers: RequestHeaders) {
   );
 }
 
-// Require a password for hosted requests, including server actions and direct API calls.
-export function canAudit(headers: RequestHeaders) {
-  if (isLocal(headers)) return true;
-  const password = process.env.DEMO_PIN;
-  if (!password) return false;
-  const expected = "Basic " + btoa("witness:" + password);
-  const supplied = headers.get("authorization") ?? "";
-  if (expected.length !== supplied.length) return false;
-  let difference = 0;
-  for (let i = 0; i < expected.length; i++)
-    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
-  return difference === 0;
+export function canAudit() {
+  return true;
 }
+
+// Enforce same-origin JSON writes without gating audits behind a login prompt.
 export function validAuditPost(headers: RequestHeaders) {
   const origin = headers.get("origin");
   const host = headers.get("host");
   return (
     !!host &&
-    canAudit(headers) &&
     headers.get("content-type") === "application/json" &&
     (origin === "https://" + host ||
       (isLocal(headers) && origin === "http://" + host))
