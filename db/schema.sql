@@ -16,6 +16,7 @@ CREATE TABLE runs (
   status text NOT NULL DEFAULT 'discovering' CHECK (status IN ('discovering','review','running','completed','partial','failed')),
   created_at timestamptz NOT NULL DEFAULT now(),
   confirmed_at timestamptz,
+  workflow_id text,
   completed_at timestamptz
 );
 CREATE TABLE prompts (
@@ -47,6 +48,7 @@ CREATE TABLE run_trials (
   model text NOT NULL,
   temperature numeric NOT NULL,
   trial_number smallint NOT NULL CHECK (trial_number BETWEEN 1 AND 3),
+  snapshot_id text,
   answer_cache_id uuid REFERENCES answer_cache,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','running','succeeded','failed')),
   cache_hit boolean NOT NULL DEFAULT false,

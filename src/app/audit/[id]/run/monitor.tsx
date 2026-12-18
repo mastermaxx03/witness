@@ -53,7 +53,7 @@ export default function Monitor({
       } catch {
         if (active) warn("Reconnecting to your saved audit…");
       }
-      if (active) timer = setTimeout(refresh, 3000);
+      if (active) timer = setTimeout(refresh, 5000);
     }
     if (initial.status === "review" || retry !== null) {
       fetch(url, {
@@ -138,6 +138,16 @@ export default function Monitor({
               ? "Calculating visibility and preparing your dossier…"
               : "Collecting and saving responses as each engine finishes."}
         </div>
+      )}
+      {!finished && status === "running" && (
+        <p className="text-sm text-ash mt-4 mb-6">
+          Your audit is running in the background. You can close this tab and
+          return through{" "}
+          <Link href="/audit#recent" className="text-chalk underline">
+            Recent audits
+          </Link>
+          .
+        </p>
       )}
       {engines.map((e) => (
         <div

@@ -2,7 +2,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Use Node.js 22.18.0 for local development. From the project root, run `nvm install` once and `nvm use` in each new shell.
+
+Start the development server with one of the following commands.
 
 ```bash
 npm run dev
@@ -34,3 +36,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Background audits
+
+Apply `db/workflow.sql` once to an existing database before deploying. A fresh install using `db/schema.sql` already includes both columns.
+
+The run screen starts a Workflow SDK job. Once the audit shows Running, the tab can close. Recent audits opens the saved progress or report. For local tests, keep the Node 22 development server running.
+
+Bright Data submissions are reserved per prompt, engine, model and trial. When a snapshot ID exists, retry resumes polling it. If a submission times out without returning an ID, the reservation blocks automatic resubmission. Check the Bright Data dashboard for that request before attempting recovery. Creating a separate new audit can incur new charges.

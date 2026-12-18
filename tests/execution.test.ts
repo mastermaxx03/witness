@@ -1,7 +1,7 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { memoryCache } from "@/lib/visibility/cache/memory";
 import { execute, scores, identity } from "@/lib/visibility/runner/audit";
-import { askBrightData } from "@/lib/visibility/runner/brightdata";
+import { askBrightData, submitBrightData } from "@/lib/visibility/runner/brightdata";
 import { adapters } from "@/lib/visibility/runner/providers";
 import { ProviderError } from "@/lib/visibility/runner/retry";
 import { scope } from "@/lib/visibility/review/rules";
@@ -238,3 +238,10 @@ it("resolves Serper Google redirect links using displayedLink breadcrumbs", asyn
     "1. Crash Reporting - Bugsee https://bugsee.com/crash-reporting\n2. Thread https://www.reddit.com/mobiledev",
   );
 });
+
+it("keeps an issued snapshot even if the HTTP status suggests retrying",async()=>{
+ const send=vi.fn().mockResolvedValue(Response.json({snapshot_id:"existing"},{status:429}))
+ const result=await submitBrightData({engine:"chatgpt",prompt:"test",key:"fake",datasetId:"test",signal:new AbortController().signal,send})
+ expect(result).toEqual({snapshotId:"existing"})
+ expect(send).toHaveBeenCalledTimes(1)
+})

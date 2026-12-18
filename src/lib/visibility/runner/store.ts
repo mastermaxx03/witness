@@ -3,6 +3,7 @@ import { neonCache } from "../cache/neon";
 import { saveTrials } from "./save-trials";
 import type { RunConfig, TrialResult, Competitor, Provider } from "../types";
 import { execute, identity, scores } from "./audit";
+import { isBrightDataProvider } from "./brightdata";
 import { adapters } from "./providers";
 import { jobsFor } from "./index";
 
@@ -12,13 +13,19 @@ export async function snapshot(id: string) {
   return (await loadReports(id))[0] ?? null;
 }
 export async function recent() {
-  return (await loadReports(null)).map(({ id, config, rows, end }) => ({
-    id,
-    name: config.brand.name,
-    domain: config.brand.domain,
-    end,
-    score: geo(config, rows).value,
-  }));
+  return (await loadReports(null)).map(
+    ({ id, config, rows, start, end, status }) => ({
+      id,
+      name: config.brand.name,
+      domain: config.brand.domain,
+      start,
+      end,
+      status,
+      done: rows.length,
+      total: jobsFor(config).length,
+      score: geo(config, rows).value,
+    }),
+  );
 }
 async function loadReports(id: string | null) {
   const sql = database();
@@ -29,8 +36,8 @@ async function loadReports(id: string | null) {
  from prompts p join run_trials t on t.prompt_id=p.id left join answer_cache a on a.id=t.answer_cache_id
  where p.run_id=r.id and t.status in ('succeeded','failed') ) as trials
  from runs r where confirmed_at is not null and
- (id=${id}::uuid or (${id}::uuid is null and status='completed' and completed_at is not null))
- order by completed_at desc,id limit 10`;
+ (id=${id}::uuid or (${id}::uuid is null and status in ('running','completed','partial','failed')))
+ order by coalesce(completed_at,confirmed_at) desc,id limit 10`;
   return records.map((r) => {
     const config: RunConfig = {
       brand: { name: r.brand_name, domain: r.domain, aliases: r.brand_aliases },
@@ -44,6 +51,7 @@ async function loadReports(id: string | null) {
       id: String(r.id),
       config,
       rows,
+      workflowId: r.workflow_id as string | null,
       status: String(r.status),
       version: String(r.review_state.version),
       start: +new Date(r.confirmed_at),
@@ -84,6 +92,7 @@ export async function progress(id: string) {
 }
 export type Progress = NonNullable<Awaited<ReturnType<typeof progress>>>;
 
+// Offline/CLI helper only. Bright Data must use the checkpointed workflow.
 export async function launch(
   id: string,
   version: string,
@@ -98,6 +107,8 @@ export async function launch(
   )
     return false;
   const sql = database();
+  if (s.config.engines.some((e) => isBrightDataProvider(e.provider)))
+    throw Error("Use the audit workflow for Bright Data");
   const url = process.env.DATABASE_URL!;
   const [claimed] =
     await sql`update runs set status='running',completed_at=null,confirmed_at=now()

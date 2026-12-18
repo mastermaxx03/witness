@@ -46,7 +46,9 @@ export function brightDataDataset(
     return env.BRIGHTDATA_DATASET_CHATGPT?.trim() || "gd_m7aof0k82r803d5bjm";
   }
   if (engine === "ai-overviews") {
-    return env.BRIGHTDATA_DATASET_AI_OVERVIEW?.trim() || "gd_mcswdt6z2elth3zqr2";
+    return (
+      env.BRIGHTDATA_DATASET_AI_OVERVIEW?.trim() || "gd_mcswdt6z2elth3zqr2"
+    );
   }
   return env.BRIGHTDATA_DATASET_PERPLEXITY?.trim() || "";
 }
@@ -114,17 +116,7 @@ async function sleepWithAbort(
   }
 }
 
-export async function askBrightData({
-  engine,
-  prompt,
-  key,
-  datasetId,
-  country = "US",
-  signal,
-  send = fetch,
-  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  maxPolls = 40,
-}: {
+type BrightRequest = {
   engine: BrightDataEngine;
   prompt: string;
   key: string;
@@ -132,9 +124,17 @@ export async function askBrightData({
   country?: string;
   signal: AbortSignal;
   send?: FetchLike;
-  sleep?: SleepLike;
-  maxPolls?: number;
-}): Promise<string> {
+};
+
+export async function submitBrightData({
+  engine,
+  prompt,
+  key,
+  datasetId,
+  country = "US",
+  signal,
+  send = fetch,
+}: BrightRequest): Promise<{ snapshotId: string } | { answer: string }> {
   if (!key.trim() || !datasetId.trim()) {
     throw new ProviderError(400);
   }
@@ -156,49 +156,59 @@ export async function askBrightData({
     },
   );
 
-  if (!startRes.ok && startRes.status !== 202) {
-    throw new ProviderError(startRes.status);
-  }
+  // A returned snapshot is authoritative, even alongside an error status.
+  const data = await startRes.json().catch(() => null);
+  const record: BrightDataRecord = Array.isArray(data) ? data[0] : data;
+  if (record?.snapshot_id) return { snapshotId: record.snapshot_id };
+  if (!startRes.ok) throw new ProviderError(startRes.status);
+  if (!record || startRes.status === 202) throw new ProviderError(502);
+  return { answer: formatBrightDataAnswer(record) };
+}
 
-  let payload = (await startRes.json()) as
-    | BrightDataRecord
-    | BrightDataRecord[];
-
-  const snapshotId = !Array.isArray(payload) ? payload?.snapshot_id : undefined;
-  if (startRes.status === 202 || snapshotId) {
-    if (!snapshotId) {
-      throw new ProviderError(502);
-    }
-    let resolved = false;
-    for (let attempt = 0; attempt < maxPolls; attempt++) {
-      await sleepWithAbort(attempt === 0 ? 5000 : 10000, signal, sleep);
-      const pollRes = await send(
-        `https://api.brightdata.com/datasets/v3/snapshot/${encodeURIComponent(snapshotId)}?format=json`,
-        {
-          method: "GET",
-          headers,
-          signal,
-          cache: "no-store",
-          redirect: "error",
-        },
-      );
-      if (pollRes.status === 202) continue;
-      if (!pollRes.ok) {
-        throw new ProviderError(pollRes.status);
-      }
-      const next = (await pollRes.json()) as
-        | BrightDataRecord
-        | BrightDataRecord[];
-      if (!Array.isArray(next) && next?.status === "running") continue;
-      payload = next;
-      resolved = true;
-      break;
-    }
-    if (!resolved) {
-      throw new ProviderError(504);
-    }
-  }
-
-  const record = Array.isArray(payload) ? (payload[0] ?? {}) : payload;
+export async function pollBrightData(
+  snapshotId: string,
+  key: string,
+  signal: AbortSignal,
+  send: FetchLike = fetch,
+): Promise<string | null> {
+  const res = await send(
+    "https://api.brightdata.com/datasets/v3/snapshot/" +
+      encodeURIComponent(snapshotId) +
+      "?format=json",
+    {
+      method: "GET",
+      headers: { Authorization: "Bearer " + key.trim() },
+      signal,
+      cache: "no-store",
+      redirect: "error",
+    },
+  );
+  if (res.status === 202) return null;
+  if (!res.ok) throw new ProviderError(res.status);
+  const data = await res.json();
+  const record: BrightDataRecord = Array.isArray(data) ? data[0] : data;
+  if (["running", "building", "pending"].includes(record?.status ?? ""))
+    return null;
   return formatBrightDataAnswer(record);
+}
+
+// For the standalone adapter. Hosted audits checkpoint each operation separately.
+export async function askBrightData({
+  sleep = (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  maxPolls = 40,
+  ...input
+}: BrightRequest & { sleep?: SleepLike; maxPolls?: number }) {
+  const result = await submitBrightData(input);
+  if ("answer" in result) return result.answer;
+  for (let i = 0; i < maxPolls; i++) {
+    await sleepWithAbort(i === 0 ? 5000 : 10000, input.signal, sleep);
+    const answer = await pollBrightData(
+      result.snapshotId,
+      input.key,
+      input.signal,
+      input.send,
+    );
+    if (answer !== null) return answer;
+  }
+  throw new ProviderError(504);
 }

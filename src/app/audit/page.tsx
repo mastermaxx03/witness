@@ -61,21 +61,31 @@ async function History() {
   const reports = await recent().catch(() => null);
   if (!reports) return <p>Couldn’t load recent audits. Reload to retry.</p>;
   if (!reports.length)
-    return <p className="text-ash">Completed dossiers will appear here.</p>;
+    return (
+      <p className="text-ash">
+        Running audits and finished dossiers will appear here.
+      </p>
+    );
   return reports.map((r) => (
     <Link
       key={r.id}
       prefetch={false}
-      href={"/audit/" + r.id + "/results"}
+      href={"/audit/" + r.id + (r.status === "completed" ? "/results" : "/run")}
       className="flex items-center gap-4 py-5 border-t border-hairline hover:bg-surface font-mono text-xs"
     >
       <span className="font-serif text-3xl flex-1 break-all">
         <BrandIcon domain={r.domain} size={24} />
         {r.name}
       </span>
-      <span>GEO {displayGeo(r.score)}</span>
+      {r.status === "completed" ? (
+        <span>GEO {displayGeo(r.score)}</span>
+      ) : (
+        <span className={r.status === "running" ? "" : "text-crimson"}>
+          {r.status.toUpperCase()} · {r.done}/{r.total}
+        </span>
+      )}
       <span className="text-ash">
-        {new Date(r.end!).toISOString().slice(0, 10)}
+        {new Date(r.end ?? r.start).toISOString().slice(0, 10)}
       </span>
       →
     </Link>

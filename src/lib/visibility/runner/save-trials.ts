@@ -29,7 +29,7 @@ export async function saveTrials(url: string, results: TrialResult[]) {
     ON CONFLICT (prompt_id, provider, model, trial_number) DO UPDATE SET
       attempt_count = excluded.attempt_count, status = excluded.status,
       answer_cache_id = excluded.answer_cache_id, cache_hit = excluded.cache_hit,
-      temperature = excluded.temperature, error_message = excluded.error_message, completed_at = now()`;
+      temperature = excluded.temperature, error_message = excluded.error_message, completed_at = now() WHERE run_trials.status != 'succeeded'`;
 }
 
 // The review layer persists the run and prompts before starting live execution.

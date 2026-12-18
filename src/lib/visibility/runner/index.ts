@@ -5,6 +5,7 @@ import type {
   TrialResult,
   Trials,
 } from "../types";
+import { isBrightDataProvider } from "./brightdata";
 import { ProviderError, request, retryDelay } from "./retry";
 
 export function jobsFor(config: RunConfig) {
@@ -82,7 +83,11 @@ export async function run(
           answer = await request(provider, job, timeoutMs);
         } catch (error) {
           const wait = retryDelay(error, attempts);
-          if (wait === undefined || attempts > retries) {
+          if (
+            isBrightDataProvider(job.provider) ||
+            wait === undefined ||
+            attempts > retries
+          ) {
             return {
               ...job,
               attempts,
