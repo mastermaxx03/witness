@@ -7,11 +7,9 @@ import { websiteUrl } from "@/lib/visibility/discovery/domains";
 import type {
   DiscoveryInput,
   DiscoveryResult,
-  Trials,
 } from "@/lib/visibility/types";
 
 import { useRouter } from "next/navigation";
-import { scope } from "@/lib/visibility/review/rules";
 const presets = [5, 10, 20] as const;
 const label = "block font-mono text-[11px] uppercase tracking-[.14em] mb-2";
 const cell =
@@ -44,7 +42,6 @@ export function CaseFile({ witnesses }: { witnesses: string[] }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [count, setCount] = useState<(typeof presets)[number]>(10);
-  const [trials, setTrials] = useState<Trials>(1);
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState<DiscoveryResult>();
 
@@ -98,12 +95,6 @@ export function CaseFile({ witnesses }: { witnesses: string[] }) {
       setStage("");
     }
   }
-  const { total, duration } = scope(
-    count,
-    witnesses.length,
-    trials,
-    witnesses.includes("Gemini"),
-  );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = event.currentTarget.elements.namedItem(
@@ -114,7 +105,6 @@ export function CaseFile({ witnesses }: { witnesses: string[] }) {
       void start({
         url: url.origin,
         questionCount: count,
-        trialsPerQuestion: trials,
       });
     } catch {
       setError(true);
@@ -222,59 +212,21 @@ export function CaseFile({ witnesses }: { witnesses: string[] }) {
             ))}
           </div>
         </fieldset>
-        <details className="group my-3">
-          <summary className="cursor-pointer list-none py-3 text-xs text-ash hover:text-chalk [&::-webkit-details-marker]:hidden">
-            <span
-              aria-hidden="true"
-              className="font-mono text-chalk mr-2 group-open:hidden"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="font-mono text-chalk mr-2 hidden group-open:inline"
-            >
-              −
-            </span>
-            Sampling options ({trials} {trials === 1 ? "trial" : "trials"} per
-            witness)
-          </summary>
-          <fieldset className="pb-3">
-            <legend className={label}>Trials per question per witness</legend>
-            <div className="grid grid-cols-3 border-y border-r border-hairline">
-              {([1, 2, 3] as const).map((n) => (
-                <label key={n} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="trials"
-                    value={n}
-                    className="peer sr-only"
-                    checked={trials === n}
-                    onChange={() => setTrials(n)}
-                  />
-                  <span className={cell + " font-mono"}>{n}</span>
-                </label>
+        {!!witnesses.length && (
+          <div className="mt-6 pt-5 border-t border-hairline">
+            <p className={label + " text-ash"}>
+              Available witnesses ({witnesses.length})
+            </p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-chalk">
+              {witnesses.map((w) => (
+                <span className="flex items-center min-w-0" key={w}>
+                  <BrandIcon engine={w} size={14} />
+                  <span className="truncate">{w}</span>
+                </span>
               ))}
             </div>
-          </fieldset>
-        </details>
-        <div className="border-t border-hairline pt-4 font-mono text-[11px] sm:text-xs leading-5">
-          <p>
-            <span className="text-ash uppercase">
-              {witnesses.length} witnesses:{" "}
-            </span>
-            {witnesses.map((w) => (
-              <span className="inline-block mr-3" key={w}>
-                <BrandIcon engine={w} size={14} />
-                {w}
-              </span>
-            ))}
-          </p>
-          <p aria-live="polite" className="mt-1">
-            <span className="text-ash uppercase">Est. scope: </span>
-            {total} testimonies · ~{duration}
-          </p>
-        </div>
+          </div>
+        )}
         <button
           type="submit"
           disabled={!ready}
