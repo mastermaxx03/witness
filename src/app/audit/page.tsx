@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { engineOptions } from "@/lib/visibility/review/engines";
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 import { Wordmark } from "@/components/landing/wordmark";
 import { CaseFile, FilmSwitch } from "./case-file";
 

@@ -9,7 +9,9 @@ import { confirm } from "../runner/confirm";
 export function database() {
   // The default 250ms connection attempt expired before Neon replied on this network.
   setDefaultAutoSelectFamilyAttemptTimeout(3000);
-  return neon(process.env.DATABASE_URL!);
+  return neon(process.env.DATABASE_URL!, {
+    fetchOptions: { cache: "no-store" },
+  });
 }
 
 export async function readReview(id: string) {

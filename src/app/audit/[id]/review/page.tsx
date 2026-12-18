@@ -9,6 +9,7 @@ import Review from "./review";
 import "./review.css";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 export const metadata = { title: "Review your audit / WITNESS" };
 export default async function ReviewPage({
   params,

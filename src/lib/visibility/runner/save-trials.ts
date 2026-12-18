@@ -6,7 +6,7 @@ import type { TrialResult, RunConfig, RunnerOptions } from "../types";
 // Use with Neon-backed answers and the confirmed run's persisted prompt IDs.
 export async function saveTrials(url: string, results: TrialResult[]) {
   if (!results.length) return;
-  const sql = neon(url);
+  const sql = neon(url, { fetchOptions: { cache: "no-store" } });
   const rows = results.map((r) => ({
     prompt_id: r.promptId,
     provider: r.provider,

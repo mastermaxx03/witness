@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/landing/wordmark";
 import { FilmSwitch } from "../../case-file";
 import Monitor from "./monitor";
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 export const metadata = { title: "Audit progress / WITNESS" };
 export default async function RunPage({ params }: { params: { id: string } }) {
   if (!(await auditAccess())) notFound();

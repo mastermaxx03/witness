@@ -6,7 +6,7 @@ const hash = (prompt: string) =>
   createHash("sha256").update(prompt).digest("hex");
 
 export function neonCache(url: string): AnswerCache {
-  const sql = neon(url);
+  const sql = neon(url, { fetchOptions: { cache: "no-store" } });
   return {
     async get(k) {
       const rows = await sql`
