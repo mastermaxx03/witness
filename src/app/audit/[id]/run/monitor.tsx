@@ -227,6 +227,7 @@ export default function Monitor({
         <Link
           className="btn-chalk block text-center py-4 mt-8 font-mono uppercase text-xs tracking-widest"
           href={"/audit/" + id + "/results"}
+          prefetch={false}
         >
           View dossier →
         </Link>

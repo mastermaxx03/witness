@@ -7,6 +7,7 @@ import { Wordmark } from "@/components/landing/wordmark";
 import { FilmSwitch } from "../../case-file";
 import Dossier from "./dossier";
 import "./report.css";
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Audit dossier / WITNESS" };
 export default async function Results({
   params: { id },
