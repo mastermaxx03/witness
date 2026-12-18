@@ -1,0 +1,1 @@
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS review_state jsonb NOT NULL DEFAULT '{}';

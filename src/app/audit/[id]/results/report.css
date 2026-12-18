@@ -1,0 +1,172 @@
+.report,
+.evidence {
+  overflow-wrap: anywhere;
+}
+.report .cap {
+  @apply font-mono text-[11px] uppercase tracking-widest text-ash;
+}
+.report nav button {
+  @apply py-4 border-b-2 border-transparent;
+}
+.report nav button[aria-selected="true"],
+.report nav button:hover {
+  @apply text-chalk border-chalk;
+}
+.report section {
+  @apply border-b border-hairline py-10 sm:py-14;
+}
+.report h2 {
+  @apply font-serif text-4xl sm:text-5xl tracking-tight;
+}
+.report .line {
+  @apply flex justify-between items-center gap-4 flex-wrap mb-6;
+}
+.report .segments {
+  @apply flex flex-wrap w-fit font-mono uppercase text-[11px];
+}
+.report .segments button {
+  @apply border border-hairline px-3 py-2 uppercase -ml-px;
+}
+.report .segments button[aria-pressed="true"] {
+  @apply bg-chalk text-obsidian border-chalk;
+}
+.report .stats {
+  @apply grid border-y border-hairline py-6 gap-y-6;
+}
+.report .stats > div {
+  @apply pl-3 sm:pl-6 border-l border-hairline;
+}
+.report .stats > div:first-child {
+  @apply pl-0 border-none;
+}
+.report .bar {
+  display: grid;
+  grid-template-columns: minmax(100px, 21%) minmax(0, 1fr) 60px 40px;
+  @apply items-center gap-3 py-3 hover:bg-surface;
+}
+.report .question {
+  @apply border-t border-hairline py-6 flex gap-5 items-start flex-wrap;
+}
+.report .question:hover {
+  @apply bg-surface;
+}
+.report button:hover,
+.report a:hover {
+  @apply underline underline-offset-4;
+}
+.report nav button:hover,
+.report .segments button:hover {
+  text-decoration: none;
+}
+.report button:disabled {
+  @apply opacity-40;
+}
+.report .evidence {
+  @apply fixed inset-y-0 right-0 left-auto m-0 w-full sm:w-[640px] max-w-full h-dvh max-h-full bg-obsidian text-chalk border-l border-hairline;
+}
+.report .evidence::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.report .evidence h2:not(.evidence-md h2) {
+  @apply text-3xl sm:text-4xl;
+}
+body:has(.evidence[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .evidence[open] {
+    animation: dossier-gate 120ms steps(4, end);
+  }
+  @keyframes dossier-gate {
+    from {
+      transform: translateY(-35px);
+    }
+  }
+}
+@media (max-width: 640px) {
+  .report .cap {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .report .question > :nth-child(2) {
+    min-width: 80%;
+  }
+  .report .stats:has(> div:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .report .stats:has(> div:nth-child(4)) > div:nth-child(3) {
+    border: none;
+    padding-left: 0;
+  }
+  .report .bar {
+    gap: 6px;
+  }
+}
+.report nav button {
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: inherit;
+}
+@media screen {
+  .report [role="tabpanel"][data-active="false"] {
+    display: none;
+  }
+}
+@media print {
+  #dossier-tabs,
+  .report > div:has(> details) {
+    display: none;
+  }
+
+  :root:has(.report),
+  :root.light:has(.report) {
+    color-scheme: light;
+    --w-obsidian: 244 239 226;
+    --w-surface: 237 231 216;
+    --w-hairline: 197 188 170;
+    --w-chalk: 30 28 24;
+    --w-ash: 97 90 79;
+    --w-acid: 138 85 0;
+    --w-crimson: 165 24 47;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body:has(.report) {
+    overflow: visible !important;
+  }
+  .witness:has(.report)
+    :is(.film-grain, header, nav, details, .segments, dialog),
+  .report a[href="/audit"],
+  .report a[href="#Omissions"] {
+    display: none !important;
+  }
+  .report {
+    padding: 0;
+    max-width: none;
+    font-size: 10pt;
+  }
+  .report section {
+    padding: 15pt 0;
+  }
+  .report h1,
+  .report .stats > div > div {
+    font-size: 32pt;
+  }
+  .report h2 {
+    font-size: 23pt;
+  }
+  .report .line,
+  .report h3 {
+    break-after: avoid;
+  }
+  .report .stats,
+  .report .question,
+  .report .bar,
+  .report button,
+  #Next-Steps p {
+    break-inside: avoid;
+  }
+  .report .bar {
+    padding: 5pt 0;
+  }
+}

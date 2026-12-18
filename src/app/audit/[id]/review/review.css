@@ -1,0 +1,45 @@
+.review h2,
+.review legend,
+.review .caption {
+  @apply font-mono uppercase text-[11px] tracking-[.13em] font-medium;
+}
+.review .section {
+  @apply py-7 border-b border-hairline;
+}
+.review .row {
+  @apply flex items-center justify-between gap-3;
+}
+.review .action {
+  @apply font-mono text-xs text-ash hover:text-chalk py-1;
+}
+.review .add {
+  @apply border border-dashed border-ash/60 py-2 px-3 font-mono text-xs hover:border-chalk;
+}
+.review input:not([type="checkbox"]):not([type="radio"]),
+.review textarea {
+  @apply block bg-surface rounded-none text-chalk border border-hairline px-3 py-2 text-sm w-full;
+}
+.review input[type="checkbox"] {
+  appearance: none;
+  @apply w-4 h-4 border border-ash grid place-content-center shrink-0 cursor-pointer rounded-none;
+}
+.review input[type="checkbox"]:checked {
+  @apply bg-chalk border-chalk text-obsidian;
+}
+.review input[type="checkbox"]:checked::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.review input:disabled,
+.review button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.review .question {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

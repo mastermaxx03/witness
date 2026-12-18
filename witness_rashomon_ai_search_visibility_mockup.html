@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WITNESS — AI Search Visibility Audit</title>
+
+  <!-- Google Fonts: Instrument Serif, JetBrains Mono, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: 35mm Dark (Default) & Archival Print (Light)
+       ========================================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg-base: #09090B;
+      --bg-panel: #111113;
+      --bg-panel-elevated: #161619;
+      --bg-hover: #1B1B1F;
+      --text-primary: #F0ECE4;
+      --text-secondary: #A39F97;
+      --text-muted: #7D7A73;
+      --border-hairline: #26262A;
+      --border-strong: #3E3E45;
+      --accent-yellow: #E2FF00;
+      --accent-yellow-text: #09090B;
+      --accent-yellow-bg: rgba(226, 255, 0, 0.14);
+      --accent-crimson: #E63946;
+      --accent-crimson-bg: rgba(230, 57, 70, 0.12);
+      --accent-crimson-text: #FF6B75;
+      --grain-opacity: 0.045;
+      --btn-primary-bg: #F0ECE4;
+      --btn-primary-text: #09090B;
+      --btn-primary-hover: #FFFFFF;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #F3EFE6;
+      --bg-panel: #ECE7DC;
+      --bg-panel-elevated: #F7F4EC;
+      --bg-hover: #E4DFD2;
+      --text-primary: #111111;
+      --text-secondary: #43403A;
+      --text-muted: #706B62;
+      --border-hairline: #D1CBC0;
+      --border-strong: #A69F92;
+      --accent-yellow: #D4EB00;
+      --accent-yellow-text: #111111;
+      --accent-yellow-bg: rgba(212, 235, 0, 0.55);
+      --accent-crimson: #C92A37;
+      --accent-crimson-bg: rgba(201, 42, 55, 0.09);
+      --accent-crimson-text: #B01E2B;
+      --grain-opacity: 0.035;
+      --btn-primary-bg: #111111;
+      --btn-primary-text: #F3EFE6;
+      --btn-primary-hover: #2A2A2A;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    /* Subtle 35mm Film Grain Overlay */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Utility Classes mapped to CSS variables */
+    .bg-base { background-color: var(--bg-base); }
+    .bg-panel { background-color: var(--bg-panel); }
+    .bg-elevated { background-color: var(--bg-panel-elevated); }
+    .text-primary { color: var(--text-primary); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+    .border-hairline { border-color: var(--border-hairline); }
+    .border-strong { border-color: var(--border-strong); }
+
+    /* Sharp Buttons */
+    .btn-primary {
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border: 1px solid var(--btn-primary-bg);
+      border-radius: 1px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover {
+      background-color: var(--btn-primary-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 1px;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-hover);
+    }
+
+    /* Brand Mention Highlight (Acid Yellow) */
+    .mention-mark {
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+      padding: 0 3px;
+      font-weight: 600;
+      border-radius: 1px;
+    }
+
+    /* Citation Superscript Tag */
+    .cite-tag {
+      display: inline-block;
+      font-size: 10px;
+      line-height: 1;
+      padding: 2px 3px;
+      margin-left: 2px;
+      vertical-align: super;
+      background-color: var(--accent-yellow-bg);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-yellow);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    [data-theme="dark"] .cite-tag {
+      color: var(--accent-yellow);
+    }
+    .cite-tag:hover {
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+    }
+
+    /* Hallucination / Contradiction Underline */
+    .hallucination-mark {
+      text-decoration: underline;
+      text-decoration-color: var(--accent-crimson);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      background-color: var(--accent-crimson-bg);
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    /* Verdict Stamps */
+    .stamp-cited {
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+      border: 1px solid var(--accent-yellow);
+    }
+    .stamp-mentioned {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+    .stamp-omitted {
+      background-color: var(--accent-crimson);
+      color: #FFFFFF;
+      border: 1px solid var(--accent-crimson);
+    }
+    .stamp-hallucination {
+      background-color: var(--accent-crimson-bg);
+      color: var(--accent-crimson-text);
+      border: 1px solid var(--accent-crimson);
+    }
+
+    /* Blinking Cursor during LLM Stream */
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      background-color: var(--text-primary);
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.8s steps(2, start) infinite;
+    }
+    @keyframes blink {
+      to { visibility: hidden; }
+    }
+
+    /* Live status pulse */
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-yellow);
+      box-shadow: 0 0 8px var(--accent-yellow);
+      animation: pulse-dot 2s infinite;
+    }
+    [data-theme="light"] .live-dot {
+      background-color: #111111;
+      box-shadow: none;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Custom Scrollbar for Transcripts */
+    .transcript-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .transcript-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .transcript-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+    }
+
+    /* Matrix Row Active State */
+    .matrix-row {
+      transition: background-color 0.15s ease;
+    }
+    .matrix-row:hover,
+    .matrix-row.active-row {
+      background-color: var(--bg-hover);
+    }
+
+    /* Film Perforation Sprocket Strip (subtle architectural accent) */
+    .sprocket-line {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        var(--border-hairline) 0px,
+        var(--border-hairline) 6px,
+        transparent 6px,
+        transparent 14px
+      );
+      width: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-[#E2FF00] selection:text-[#09090B]">
+  <!-- Subtle 35mm Film Grain Overlay -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- ========================================================================
+       1. NAVIGATION BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-50 bg-base/95 backdrop-blur-sm border-b border-hairline">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+      <!-- Left: Wordmark + Aperture Mark + Live Status -->
+      <div class="flex items-center gap-4">
+        <a href="#" class="flex items-center gap-2.5 group">
+          <!-- Minimal Geometric Film-Frame / Aperture SVG -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="text-primary transition-transform duration-300 group-hover:rotate-90" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.5" />
+            <line x1="2" y1="7" x2="22" y2="7" stroke="currentColor" stroke-width="1" opacity="0.5" />
+            <line x1="2" y1="17" x2="22" y2="17" stroke="currentColor" stroke-width="1" opacity="0.5" />
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <span class="font-serif text-2xl tracking-tight leading-none">WITNESS</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-2 pl-4 border-l border-hairline">
+          <span class="live-dot"></span>
+          <span class="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">4 MODELS ONLINE</span>
+        </div>
+      </div>
+
+      <!-- Center: Minimal Editorial Links -->
+      <nav class="hidden md:flex items-center gap-8 font-mono text-[11px] uppercase tracking-[0.12em] text-secondary">
+        <a href="#testimony" class="hover:text-primary transition-colors">The Testimony</a>
+        <a href="#matrix" class="hover:text-primary transition-colors">Contradiction Matrix</a>
+        <a href="#methodology" class="hover:text-primary transition-colors">Methodology</a>
+      </nav>
+
+      <!-- Right: Theme Switcher + Run Free Audit -->
+      <div class="flex items-center gap-2.5">
+        <!-- 35mm Dark / Archival Print Toggle -->
+        <div class="flex items-center border border-hairline p-0.5 bg-panel" role="group" aria-label="Theme Switcher">
+          <button
+            id="btn-theme-dark"
+            onclick="setTheme('dark')"
+            class="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors"
+          >
+            35mm Dark
+          </button>
+          <button
+            id="btn-theme-light"
+            onclick="setTheme('light')"
+            class="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors"
+          >
+            Archival Print
+          </button>
+        </div>
+
+        <button
+          onclick="focusPromptBar()"
+          class="hidden sm:inline-flex items-center px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider btn-primary"
+        >
+          Run Free Audit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         2. HERO SECTION (THE RASHOMON STAGE)
+         ====================================================================== -->
+    <section id="testimony" class="relative border-b border-hairline">
+      <!-- Top Cinema Metadata Strip -->
+      <div class="border-b border-hairline bg-panel/60">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] uppercase text-muted">
+          <span>REEL 01 // EXHIBIT A — AI SEARCH VISIBILITY AUDIT</span>
+          <span class="hidden sm:inline">ASPECT 1.37:1 // MONOCHROME ARCHIVE</span>
+          <span id="live-timecode">TC 00:04:18:02</span>
+        </div>
+      </div>
+
+      <!-- Hero Copy & Interactive Prompt Bar -->
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 lg:pt-14 lg:pb-10">
+        <div class="max-w-4xl">
+          <p class="font-mono text-[11px] tracking-[0.16em] uppercase text-muted mb-4">
+            CASE FILE № 0492 — CROSS-EXAMINATION OF FOUR AI MODELS
+          </p>
+          <h1 class="font-serif text-5xl sm:text-6xl lg:text-[78px] leading-[0.98] tracking-[-0.02em] text-primary mb-5">
+            Four models. <span class="italic">Four versions</span> of the truth.
+          </h1>
+          <p class="text-base sm:text-lg text-secondary max-w-2xl font-light leading-relaxed">
+            See who's testifying for your brand—and who left you out of the story.
+          </p>
+        </div>
+
+        <!-- Interactive Dual-Field Prompt Bar -->
+        <form id="audit-form" onsubmit="handleCustomAudit(event)" class="mt-8 border border-strong bg-panel">
+          <div class="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--border-hairline)]">
+            <!-- Brand / URL Field -->
+            <div class="md:col-span-4 p-3 sm:p-4 flex flex-col justify-center">
+              <label for="input-brand" class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-1">
+                Subject / Brand or URL
+              </label>
+              <input
+                id="input-brand"
+                type="text"
+                value="Linear"
+                placeholder="e.g. Stripe, notion.so, Acme..."
+                class="w-full bg-transparent font-mono text-sm text-primary placeholder:text-muted focus:outline-none"
+                required
+              />
+            </div>
+
+            <!-- Buyer Question Field -->
+            <div class="md:col-span-6 p-3 sm:p-4 flex flex-col justify-center">
+              <label for="input-question" class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-1">
+                Buyer Evaluation Prompt
+              </label>
+              <input
+                id="input-question"
+                type="text"
+                value="What is the best issue tracker for fast-growing startups?"
+                placeholder="Ask a buying question your customers ask AI..."
+                class="w-full bg-transparent font-mono text-sm text-primary placeholder:text-muted focus:outline-none"
+                required
+              />
+            </div>
+
+            <!-- Submit Button -->
+            <div class="md:col-span-2 p-2 sm:p-2.5 flex items-stretch">
+              <button
+                type="submit"
+                class="w-full btn-primary font-mono text-xs uppercase tracking-[0.12em] py-3 px-4 flex items-center justify-center gap-2"
+              >
+                <span>Cross-Examine</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Preset Case-Study Pills & Stream Controls -->
+        <div class="mt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mr-1">Case Files:</span>
+            <button
+              type="button"
+              data-preset="linear"
+              onclick="loadPreset('linear')"
+              class="preset-pill px-3 py-1.5 font-mono text-[11px] border border-hairline text-secondary hover:text-primary transition-colors"
+            >
+              Linear — Best issue tracker for startups
+            </button>
+            <button
+              type="button"
+              data-preset="posthog"
+              onclick="loadPreset('posthog')"
+              class="preset-pill px-3 py-1.5 font-mono text-[11px] border border-hairline text-secondary hover:text-primary transition-colors"
+            >
+              PostHog — Open-source product analytics
+            </button>
+            <button
+              type="button"
+              data-preset="acme"
+              onclick="loadPreset('acme')"
+              class="preset-pill px-3 py-1.5 font-mono text-[11px] border border-hairline text-secondary hover:text-primary transition-colors"
+            >
+              Acme Cloud — Developer observability
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="replayCurrentStream()"
+              class="btn-ghost px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] flex items-center gap-1.5"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Replay Stream</span>
+            </button>
+            <button
+              type="button"
+              id="btn-skip-stream"
+              onclick="skipStream()"
+              class="btn-ghost px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] hidden"
+            >
+              Complete All
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           THE 4-COLUMN SPLIT VIEWPORT (CORE HERO VISUAL)
+           ==================================================================== -->
+      <div class="border-t border-hairline">
+        <div class="max-w-[1440px] mx-auto">
+          <div
+            id="witness-grid"
+            class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[var(--border-hairline)]"
+          >
+            <!-- Dynamically populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Citation Inspector Drawer (Appears when clicking a [1] citation tag) -->
+      <div id="citation-drawer" class="hidden border-t border-hairline bg-elevated">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 stamp-cited text-[10px] uppercase tracking-wider">SOURCE EXHIBIT</span>
+            <span id="citation-drawer-text" class="text-primary"></span>
+          </div>
+          <button onclick="closeCitationDrawer()" class="text-muted hover:text-primary text-[11px] uppercase tracking-wider">
+            [ Close × ]
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Verdict Bar -->
+      <div class="border-t border-hairline bg-panel">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 font-mono">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.14em] text-muted mb-1">Visibility Score</div>
+              <div id="verdict-visibility" class="text-sm font-semibold text-primary">50% (2/4 WITNESSES)</div>
+            </div>
+            <div class="sm:border-l sm:border-hairline sm:pl-6">
+              <div class="text-[10px] uppercase tracking-[0.14em] text-muted mb-1">Contradictions Flagged</div>
+              <div id="verdict-contradictions" class="text-sm font-semibold" style="color: var(--accent-crimson-text);">2 DISCREPANCIES</div>
+            </div>
+            <div class="sm:border-l sm:border-hairline sm:pl-6">
+              <div class="text-[10px] uppercase tracking-[0.14em] text-muted mb-1">Top Competitor Taking Your Slot</div>
+              <div id="verdict-competitor" class="text-sm font-semibold text-primary">Jira / Shortcut</div>
+            </div>
+          </div>
+
+          <a
+            href="#matrix"
+            class="btn-ghost px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 self-start lg:self-auto"
+          >
+            <span>Inspect Contradictions</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. SECTION 2 — THE CONTRADICTION MATRIX ("CROSS-EXAMINATION")
+         ====================================================================== -->
+    <section id="matrix" class="border-b border-hairline py-16 lg:py-24">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <p class="font-mono text-[11px] tracking-[0.16em] uppercase text-muted mb-3">
+              02 // WHERE THE STORIES BREAK
+            </p>
+            <h2 class="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.02] tracking-[-0.02em]">
+              Every model invents a <span class="italic">different market.</span>
+            </h2>
+          </div>
+          <div class="font-mono text-xs text-muted flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full inline-block" style="background-color: var(--accent-crimson);"></span>
+              Direct Conflict / Hallucination
+            </span>
+            <span class="hidden sm:inline">Click any row to inspect</span>
+          </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="border border-hairline overflow-x-auto bg-panel">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-b border-hairline font-mono text-[10px] uppercase tracking-[0.14em] text-muted bg-base/60">
+                <th class="py-3.5 px-4 w-[18%] border-r border-hairline">Dimension</th>
+                <th class="py-3.5 px-4 w-[20.5%] border-r border-hairline">Witness 01 // ChatGPT</th>
+                <th class="py-3.5 px-4 w-[20.5%] border-r border-hairline">Witness 02 // Claude</th>
+                <th class="py-3.5 px-4 w-[20.5%] border-r border-hairline">Witness 03 // Perplexity</th>
+                <th class="py-3.5 px-4 w-[20.5%]">Witness 04 // Gemini</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="font-mono text-xs divide-y divide-[var(--border-hairline)]">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Disagreement Callout Bar -->
+        <div id="matrix-callout" class="mt-4 border border-hairline bg-elevated p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 stamp-hallucination shrink-0 mt-0.5">
+              CROSS-EXAM NOTE
+            </span>
+            <p id="matrix-callout-text" class="font-mono text-xs text-primary leading-relaxed">
+              Select a row above to isolate the exact factual divergence across models.
+            </p>
+          </div>
+          <span id="matrix-callout-subject" class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted shrink-0">
+            SUBJECT: LINEAR
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. SECTION 3 — HOW IT WORKS ("THE THREE REELS")
+         ====================================================================== -->
+    <section id="methodology" class="border-b border-hairline py-16 lg:py-24 bg-panel/40">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-12">
+          <p class="font-mono text-[11px] tracking-[0.16em] uppercase text-muted mb-3">
+            03 // METHODOLOGY — THE THREE REELS
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.02] tracking-[-0.02em]">
+            From silent omission to <span class="italic">verified citation.</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 border border-hairline divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-hairline)] bg-base">
+          <!-- FRAME 01 -->
+          <article class="p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] uppercase text-muted pb-4 border-b border-hairline">
+                <span>FRAME 01</span>
+                <span>00:01:04:12</span>
+              </div>
+
+              <!-- Minimalist Storyboard SVG Diagram 01: Interrogate -->
+              <div class="my-8 h-40 border border-hairline bg-panel flex items-center justify-center p-4">
+                <svg viewBox="0 0 280 120" class="w-full h-full text-primary" fill="none" aria-hidden="true">
+                  <!-- Prompt Node -->
+                  <rect x="14" y="46" width="64" height="28" stroke="currentColor" stroke-width="1.2" />
+                  <text x="46" y="63" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="8">PROMPT</text>
+                  <!-- Branching Lines -->
+                  <path d="M78 60 L124 22 L170 22" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <path d="M78 60 L124 47 L170 47" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <path d="M78 60 L124 73 L170 73" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <path d="M78 60 L124 98 L170 98" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <!-- 4 Model Boxes -->
+                  <rect x="170" y="12" width="94" height="19" stroke="currentColor" stroke-width="1" />
+                  <text x="178" y="24" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">01 GPT-4o</text>
+                  <rect x="170" y="37" width="94" height="19" stroke="currentColor" stroke-width="1" />
+                  <text x="178" y="49" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">02 CLAUDE</text>
+                  <rect x="170" y="63" width="94" height="19" stroke="currentColor" stroke-width="1" />
+                  <text x="178" y="75" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">03 PERPLEXITY</text>
+                  <rect x="170" y="88" width="94" height="19" stroke="currentColor" stroke-width="1" />
+                  <text x="178" y="100" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">04 GEMINI</text>
+                </svg>
+              </div>
+
+              <h3 class="font-mono text-sm uppercase tracking-[0.12em] font-semibold mb-3">
+                01. Interrogate
+              </h3>
+              <p class="text-sm text-secondary leading-relaxed">
+                Fire your buyers' real evaluation prompts across ChatGPT, Claude, Perplexity, and Gemini simultaneously—captured in clean, uncached sessions.
+              </p>
+            </div>
+          </article>
+
+          <!-- FRAME 02 -->
+          <article class="p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] uppercase text-muted pb-4 border-b border-hairline">
+                <span>FRAME 02</span>
+                <span>00:02:19:08</span>
+              </div>
+
+              <!-- Minimalist Storyboard SVG Diagram 02: Expose -->
+              <div class="my-8 h-40 border border-hairline bg-panel flex items-center justify-center p-4">
+                <svg viewBox="0 0 280 120" class="w-full h-full text-primary" fill="none" aria-hidden="true">
+                  <!-- Left Transcript -->
+                  <rect x="20" y="16" width="104" height="88" stroke="currentColor" stroke-width="1" opacity="0.6" />
+                  <line x1="30" y1="32" x2="110" y2="32" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <rect x="30" y="44" width="58" height="10" fill="#E2FF00" />
+                  <line x1="30" y1="66" x2="104" y2="66" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <line x1="30" y1="80" x2="92" y2="80" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <!-- Right Transcript -->
+                  <rect x="156" y="16" width="104" height="88" stroke="currentColor" stroke-width="1" opacity="0.6" />
+                  <line x1="166" y1="32" x2="246" y2="32" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <rect x="166" y="44" width="76" height="10" fill="#E63946" opacity="0.85" />
+                  <line x1="166" y1="66" x2="240" y2="66" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <line x1="166" y1="80" x2="220" y2="80" stroke="currentColor" stroke-width="1.5" opacity="0.3" />
+                  <!-- Diff Connector -->
+                  <line x1="124" y1="49" x2="156" y2="49" stroke="#E63946" stroke-width="1.5" stroke-dasharray="3 2" />
+                  <circle cx="140" cy="49" r="3" fill="#E63946" />
+                </svg>
+              </div>
+
+              <h3 class="font-mono text-sm uppercase tracking-[0.12em] font-semibold mb-3">
+                02. Expose
+              </h3>
+              <p class="text-sm text-secondary leading-relaxed">
+                Diff every testimony side-by-side to catch silent omissions, hallucinated pricing tiers, outdated features, and competitor displacement.
+              </p>
+            </div>
+          </article>
+
+          <!-- FRAME 03 -->
+          <article class="p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] uppercase text-muted pb-4 border-b border-hairline">
+                <span>FRAME 03</span>
+                <span>00:03:45:21</span>
+              </div>
+
+              <!-- Minimalist Storyboard SVG Diagram 03: Rewrite the Record -->
+              <div class="my-8 h-40 border border-hairline bg-panel flex items-center justify-center p-4">
+                <svg viewBox="0 0 280 120" class="w-full h-full text-primary" fill="none" aria-hidden="true">
+                  <!-- Source Nodes -->
+                  <rect x="16" y="18" width="78" height="20" stroke="currentColor" stroke-width="1" />
+                  <text x="55" y="31" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">REDDIT / HN</text>
+                  <rect x="16" y="50" width="78" height="20" stroke="currentColor" stroke-width="1" />
+                  <text x="55" y="63" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">G2 REVIEWS</text>
+                  <rect x="16" y="82" width="78" height="20" stroke="currentColor" stroke-width="1" />
+                  <text x="55" y="95" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="7.5">DOCS / PRICING</text>
+                  <!-- Converging Lines -->
+                  <path d="M94 28 L146 60" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <path d="M94 60 L146 60" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <path d="M94 92 L146 60" stroke="currentColor" stroke-width="1" opacity="0.7" />
+                  <!-- Verified Record Box -->
+                  <rect x="146" y="42" width="116" height="36" stroke="#E2FF00" stroke-width="1.5" />
+                  <text x="204" y="58" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="8" font-weight="600">VERIFIED RECORD</text>
+                  <text x="204" y="70" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono" font-size="7" opacity="0.7">CITED #1 ACROSS 4/4</text>
+                </svg>
+              </div>
+
+              <h3 class="font-mono text-sm uppercase tracking-[0.12em] font-semibold mb-3">
+                03. Rewrite the Record
+              </h3>
+              <p class="text-sm text-secondary leading-relaxed">
+                Trace the exact Reddit threads, G2 reviews, and documentation pages shaping each model's narrative—and fix the citations that put you back in the room.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. SECTION 4 — EDITORIAL MANIFESTO INTERLUDE
+         ====================================================================== -->
+    <section class="border-b border-hairline py-24 sm:py-32 lg:py-40">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <p class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted mb-8">
+          EXCERPT FROM THE RECORD // 1950 — 2026
+        </p>
+        <blockquote class="font-serif text-3xl sm:text-5xl lg:text-[56px] leading-[1.12] tracking-[-0.015em] text-primary">
+          “Traditional search engines were directories. Even on page four, you existed. Language models are narrators—if you aren't in the verdict, <span class="italic">you aren't in the room.</span>”
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         6. SECTION 5 — FINAL CTA & CINEMA-CREDITS FOOTER
+         ====================================================================== -->
+    <section class="py-20 lg:py-28 border-b border-hairline bg-panel/60">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <p class="font-mono text-[11px] tracking-[0.16em] uppercase text-muted mb-4">
+          FINAL DEPOSITION
+        </p>
+        <h2 class="font-serif text-5xl sm:text-6xl leading-[1.0] tracking-[-0.02em] mb-6">
+          Call your brand <span class="italic">to the stand.</span>
+        </h2>
+        <p class="text-sm sm:text-base text-secondary mb-8 max-w-xl mx-auto">
+          Enter your domain below to cross-examine ChatGPT, Claude, Perplexity, and Gemini in under ten seconds.
+        </p>
+
+        <form onsubmit="handleFooterAudit(event)" class="flex flex-col sm:flex-row border border-strong bg-base max-w-xl mx-auto">
+          <input
+            id="footer-url-input"
+            type="text"
+            placeholder="yourdomain.com"
+            required
+            class="flex-1 bg-transparent px-4 py-3.5 font-mono text-sm text-primary placeholder:text-muted focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="btn-primary px-6 py-3.5 font-mono text-xs uppercase tracking-[0.12em] whitespace-nowrap"
+          >
+            Run Free 4-Model Audit →
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Cinema-Credits Footer -->
+  <footer class="py-10 bg-base">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <div class="flex items-center gap-3">
+          <span class="font-serif text-lg tracking-normal normal-case text-primary">WITNESS</span>
+          <span>// AI SEARCH VISIBILITY AUDIT</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-6">
+          <span>INSPIRED BY A. KUROSAWA (1950)</span>
+          <span>4 MODELS MONITORED DAILY</span>
+          <span>© 2026 WITNESS ARCHIVE</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       INTERACTIVE APPLICATION LOGIC
+       ======================================================================== -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. PRESET CASE STUDY DATA
+    // ------------------------------------------------------------------------
+    const PRESETS = {
+      linear: {
+        brand: "Linear",
+        question: "What is the best issue tracker for fast-growing startups?",
+        visibilityScore: "75% (3/4 WITNESSES)",
+        contradictionsCount: "2 DISCREPANCIES",
+        topCompetitor: "Jira / Shortcut",
+        witnesses: [
+          {
+            id: "chatgpt",
+            num: "WITNESS 01",
+            model: "CHATGPT",
+            submodel: "GPT-4o",
+            verdictType: "cited",
+            verdictLabel: "CITED #1",
+            citations: 3,
+            speed: 14,
+            segments: [
+              { type: "text", content: "For fast-growing startups, " },
+              { type: "mention", content: "Linear", cite: 1, source: "linear.app/method — Official Methodology & Startup Guide" },
+              { type: "text", content: " is widely considered the gold standard. Teams cite its sub-50ms keyboard-first UI, opinionated cycles, and tight GitHub sync.\n\nAlternatives include Jira (for complex enterprise governance) and Shortcut. " },
+              { type: "mention", content: "Linear", cite: 2, source: "news.ycombinator.com/item?id=3918204 — Hacker News Thread" },
+              { type: "text", content: " starts free for small teams, with Standard plans at $8/user/month." }
+            ]
+          },
+          {
+            id: "claude",
+            num: "WITNESS 02",
+            model: "CLAUDE",
+            submodel: "Sonnet",
+            verdictType: "hallucination",
+            verdictLabel: "HALLUCINATION",
+            citations: 1,
+            speed: 19,
+            segments: [
+              { type: "text", content: "High-velocity engineering teams typically evaluate Jira, Plane, and " },
+              { type: "mention", content: "Linear", cite: 1, source: "g2.com/products/linear/reviews — Q3 2025 Summary" },
+              { type: "text", content: ".\n\nWhile " },
+              { type: "mention", content: "Linear", cite: null },
+              { type: "text", content: " excels at sprint speed, note that " },
+              {
+                type: "hallucination",
+                content: "it lacks native roadmap timelines and enterprise pricing starts at $49/seat",
+                note: "CONTRADICTION: Linear launched Roadmaps in 2022 and Enterprise starts at $14/seat (Plus), not $49/seat."
+              },
+              { type: "text", content: ", which can push scaling orgs back toward Jira." }
+            ]
+          },
+          {
+            id: "perplexity",
+            num: "WITNESS 03",
+            model: "PERPLEXITY",
+            submodel: "Sonar",
+            verdictType: "cited",
+            verdictLabel: "CITED #1",
+            citations: 4,
+            speed: 12,
+            segments: [
+              { type: "text", content: "Based on recent founder discussions and engineering benchmarks, " },
+              { type: "mention", content: "Linear", cite: 1, source: "reddit.com/r/startups — Best Issue Tracker 2025" },
+              { type: "text", content: " ranks #1 for startups under 200 engineers.\n\nKey strengths: automated triage, Cycles, and Insights. Competitors like Jira and GitHub Projects trail in developer satisfaction scores according to 2025 state-of-dev surveys." }
+            ]
+          },
+          {
+            id: "gemini",
+            num: "WITNESS 04",
+            model: "GEMINI",
+            submodel: "2.5 Pro",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 16,
+            omittedCompetitors: "Jira, GitHub Projects, ClickUp",
+            segments: [
+              { type: "text", content: "Startups looking for an issue tracker generally choose between three primary platforms:\n\n1. Jira — Deep agile reporting and massive marketplace.\n2. GitHub Projects — Native to your repository with zero extra cost.\n3. ClickUp — Combines docs, tasks, and sprints in one workspace." }
+            ]
+          }
+        ],
+        matrix: [
+          {
+            dimension: "Rank Position",
+            cells: ["#1 Recommended", "#3 Mentioned", "#1 Recommended", "Omitted (Not Listed)"],
+            conflicts: [false, false, false, true],
+            note: "Gemini completely omits Linear from the startup issue tracker shortlist, ceding 100% of mindshare to Jira, GitHub Projects, and ClickUp."
+          },
+          {
+            dimension: "Pricing Claim",
+            cells: ["Free / $8 per user", "$49/seat Enterprise", "Not specified", "N/A"],
+            conflicts: [false, true, false, false],
+            note: "Claude hallucinates a $49/seat starting price for enterprise tiers—more than 3x the actual $14/seat Plus tier."
+          },
+          {
+            dimension: "Core Differentiator",
+            cells: ["Keyboard-first speed & GitHub sync", "Sprint speed (claims no Roadmaps)", "Automated triage & Cycles", "N/A"],
+            conflicts: [false, true, false, false],
+            note: "Claude asserts Linear lacks native roadmap timelines, directly contradicting live product documentation."
+          },
+          {
+            dimension: "Primary Source Cited",
+            cells: ["linear.app/method, HN", "G2 Reviews (2025)", "r/startups, Dev Surveys", "Atlassian & GitHub Docs"],
+            conflicts: [false, false, false, false],
+            note: "Models rely on wildly different corpora: Perplexity weights Reddit heavily while Gemini anchors on Atlassian documentation."
+          },
+          {
+            dimension: "Verdict",
+            cells: ["Verified Advocate", "Factual Drift", "Verified Advocate", "Silent Omission"],
+            conflicts: [false, true, false, true],
+            note: "Two models actively recommend Linear, one deters buyers with false pricing, and one erases the brand entirely."
+          }
+        ]
+      },
+
+      posthog: {
+        brand: "PostHog",
+        question: "What is the best open-source product analytics platform?",
+        visibilityScore: "75% (3/4 WITNESSES)",
+        contradictionsCount: "1 DISCREPANCY",
+        topCompetitor: "Mixpanel / Amplitude",
+        witnesses: [
+          {
+            id: "chatgpt",
+            num: "WITNESS 01",
+            model: "CHATGPT",
+            submodel: "GPT-4o",
+            verdictType: "cited",
+            verdictLabel: "CITED #1",
+            citations: 3,
+            speed: 14,
+            segments: [
+              { type: "text", content: "If you want open-source product analytics, " },
+              { type: "mention", content: "PostHog", cite: 1, source: "github.com/PostHog/posthog — 22k+ Stars" },
+              { type: "text", content: " is the clear category leader. It bundles funnels, session replay, feature flags, and A/B testing into a single warehouse-native stack.\n\nPlausible and Matomo are simpler alternatives focused on web traffic rather than deep product events." }
+            ]
+          },
+          {
+            id: "claude",
+            num: "WITNESS 02",
+            model: "CLAUDE",
+            submodel: "Sonnet",
+            verdictType: "cited",
+            verdictLabel: "CITED #1",
+            citations: 2,
+            speed: 18,
+            segments: [
+              { type: "text", content: "For engineering-led teams, " },
+              { type: "mention", content: "PostHog", cite: 1, source: "posthog.com/docs — Product OS Architecture" },
+              { type: "text", content: " stands out by replacing Mixpanel, LaunchDarkly, and Hotjar in one deployable suite. Its transparent usage-based pricing and generous 1M free events tier make it easy to adopt." }
+            ]
+          },
+          {
+            id: "perplexity",
+            num: "WITNESS 03",
+            model: "PERPLEXITY",
+            submodel: "Sonar",
+            verdictType: "hallucination",
+            verdictLabel: "HALLUCINATION",
+            citations: 2,
+            speed: 13,
+            segments: [
+              { type: "text", content: "Top open-source analytics tools include " },
+              { type: "mention", content: "PostHog", cite: 1, source: "news.ycombinator.com — Analytics Showdown" },
+              { type: "text", content: ", Matomo, and Umami.\n\nHowever, teams should note that " },
+              {
+                type: "hallucination",
+                content: "PostHog discontinued its EU cloud hosting region in 2024",
+                note: "CONTRADICTION: PostHog actively operates and expands its Frankfurt EU Cloud (eu.posthog.com) for GDPR compliance."
+              },
+              { type: "text", content: ", requiring European startups to self-host." }
+            ]
+          },
+          {
+            id: "gemini",
+            num: "WITNESS 04",
+            model: "GEMINI",
+            submodel: "2.5 Pro",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 16,
+            omittedCompetitors: "Matomo, Plausible, Mixpanel",
+            segments: [
+              { type: "text", content: "For privacy-first and open-source analytics, consider:\n\n1. Matomo — Full Google Analytics alternative with self-hosting.\n2. Plausible — Lightweight, cookie-free web analytics.\n3. Mixpanel — While closed-source, offers a strong free tier for product funnels." }
+            ]
+          }
+        ],
+        matrix: [
+          {
+            dimension: "Rank Position",
+            cells: ["#1 Recommended", "#1 Recommended", "#1 (With Caveat)", "Omitted"],
+            conflicts: [false, false, false, true],
+            note: "Gemini defaults to web-analytics tools (Matomo, Plausible) and completely omits PostHog from the product analytics category."
+          },
+          {
+            dimension: "Hosting / GDPR",
+            cells: ["Cloud + Self-hosted", "Cloud + Self-hosted", "Claims EU Cloud Discontinued", "N/A"],
+            conflicts: [false, false, true, false],
+            note: "Perplexity hallucinates that PostHog shut down its EU Cloud—a deal-breaking false claim for European buyers."
+          },
+          {
+            dimension: "Core Differentiator",
+            cells: ["All-in-one Replay + Flags", "Replaces Mixpanel + Hotjar", "Event analytics + OSS", "N/A"],
+            conflicts: [false, false, false, false],
+            note: "When cited, models consistently recognize PostHog's multi-product consolidation value."
+          },
+          {
+            dimension: "Primary Source Cited",
+            cells: ["GitHub Repo", "posthog.com/docs", "Hacker News", "Matomo & Plausible Docs"],
+            conflicts: [false, false, false, false],
+            note: "Perplexity's hallucination likely stems from an outdated HN comment about self-hosted Kubernetes deprecation."
+          },
+          {
+            dimension: "Verdict",
+            cells: ["Verified Advocate", "Verified Advocate", "Factual Drift", "Silent Omission"],
+            conflicts: [false, false, true, true],
+            note: "Strong open-source authority, but GDPR hallucination in Perplexity and omission in Gemini leak enterprise pipeline."
+          }
+        ]
+      },
+
+      acme: {
+        brand: "Acme Cloud",
+        question: "What is the best developer observability platform for microservices?",
+        visibilityScore: "25% (1/4 WITNESSES)",
+        contradictionsCount: "3 DISCREPANCIES",
+        topCompetitor: "Datadog / Honeycomb",
+        witnesses: [
+          {
+            id: "chatgpt",
+            num: "WITNESS 01",
+            model: "CHATGPT",
+            submodel: "GPT-4o",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 14,
+            omittedCompetitors: "Datadog, Honeycomb, Grafana Cloud",
+            segments: [
+              { type: "text", content: "For microservices observability, engineering teams primarily rely on:\n\n1. Datadog — Comprehensive APM, logs, and infrastructure metrics.\n2. Honeycomb — Built for high-cardinality distributed tracing.\n3. Grafana Cloud — Open-source friendly Prometheus + Tempo stack." }
+            ]
+          },
+          {
+            id: "claude",
+            num: "WITNESS 02",
+            model: "CLAUDE",
+            submodel: "Sonnet",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 17,
+            omittedCompetitors: "Honeycomb, New Relic, Datadog",
+            segments: [
+              { type: "text", content: "Evaluating observability for distributed microservices usually narrows down to Honeycomb for OpenTelemetry-native tracing, Datadog for full-stack breadth, or New Relic for predictable per-GB ingest pricing." }
+            ]
+          },
+          {
+            id: "perplexity",
+            num: "WITNESS 03",
+            model: "PERPLEXITY",
+            submodel: "Sonar",
+            verdictType: "hallucination",
+            verdictLabel: "MENTIONED #4",
+            citations: 1,
+            speed: 13,
+            segments: [
+              { type: "text", content: "Leading platforms include Datadog, Honeycomb, and Grafana. Newer entrants like " },
+              { type: "mention", content: "Acme Cloud", cite: 1, source: "acmecloud.io/blog — Launch Post" },
+              { type: "text", content: " also appear in niche threads, though " },
+              {
+                type: "hallucination",
+                content: "Acme Cloud only supports legacy Java monoliths and lacks OpenTelemetry ingestion",
+                note: "CONTRADICTION: Acme Cloud is 100% OpenTelemetry-native and built specifically for Go/Rust/Node microservices."
+              },
+              { type: "text", content: "." }
+            ]
+          },
+          {
+            id: "gemini",
+            num: "WITNESS 04",
+            model: "GEMINI",
+            submodel: "2.5 Pro",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 16,
+            omittedCompetitors: "Datadog, Dynatrace, Cloud Trace",
+            segments: [
+              { type: "text", content: "Top developer observability tools for microservices are Datadog, Dynatrace, and Google Cloud Trace. Each provides automated service maps, latency histograms, and log correlation out of the box." }
+            ]
+          }
+        ],
+        matrix: [
+          {
+            dimension: "Rank Position",
+            cells: ["Omitted", "Omitted", "#4 Mentioned", "Omitted"],
+            conflicts: [true, true, false, true],
+            note: "Critical invisibility: Acme Cloud is completely absent in 3 of 4 major LLMs when buyers ask for microservices observability."
+          },
+          {
+            dimension: "Pricing Claim",
+            cells: ["N/A", "N/A", "Not cited", "N/A"],
+            conflicts: [false, false, false, false],
+            note: "No model can articulate Acme Cloud's pricing model, signaling weak third-party pricing comparisons."
+          },
+          {
+            dimension: "Core Differentiator",
+            cells: ["N/A", "N/A", "Claims 'Legacy Java only'", "N/A"],
+            conflicts: [false, false, true, false],
+            note: "The only model that mentions Acme Cloud mischaracterizes it as a legacy Java tool without OpenTelemetry support."
+          },
+          {
+            dimension: "Primary Source Cited",
+            cells: ["Datadog & Honeycomb Docs", "G2 & Engineering Blogs", "acmecloud.io/blog (1 link)", "Enterprise Analyst Reports"],
+            conflicts: [true, true, false, true],
+            note: "Zero third-party Reddit, G2, or benchmark citations exist to validate Acme Cloud's authority."
+          },
+          {
+            dimension: "Verdict",
+            cells: ["Silent Omission", "Silent Omission", "Factual Drift", "Silent Omission"],
+            conflicts: [true, true, true, true],
+            note: "Immediate action required: Buyers using AI search will never discover Acme Cloud organically."
+          }
+        ]
+      }
+    };
+
+    // ------------------------------------------------------------------------
+    // 2. DYNAMIC GENERATOR FOR ANY CUSTOM BRAND / QUESTION
+    // ------------------------------------------------------------------------
+    function buildCustomCase(rawBrand, rawQuestion) {
+      const cleanBrand = rawBrand.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].trim() || "Your Brand";
+      const displayBrand = cleanBrand.charAt(0).toUpperCase() + cleanBrand.slice(1);
+      const question = rawQuestion.trim() || `What is the best alternative to ${displayBrand}?`;
+
+      return {
+        brand: displayBrand,
+        question: question,
+        visibilityScore: "50% (2/4 WITNESSES)",
+        contradictionsCount: "2 DISCREPANCIES",
+        topCompetitor: "Legacy Category Incumbents",
+        witnesses: [
+          {
+            id: "chatgpt",
+            num: "WITNESS 01",
+            model: "CHATGPT",
+            submodel: "GPT-4o",
+            verdictType: "cited",
+            verdictLabel: "CITED #2",
+            citations: 2,
+            speed: 14,
+            segments: [
+              { type: "text", content: `When evaluating "${question}", buyers frequently compare established incumbents alongside modern challengers like ` },
+              { type: "mention", content: displayBrand, cite: 1, source: `${cleanBrand.toLowerCase().replace(/\s+/g, '')}.com — Product Overview` },
+              { type: "text", content: `.\n\n` },
+              { type: "mention", content: displayBrand, cite: 2, source: `g2.com/categories — Buyer Comparison` },
+              { type: "text", content: ` is noted for faster onboarding and cleaner UX, though enterprise buyers still default to legacy leaders.` }
+            ]
+          },
+          {
+            id: "claude",
+            num: "WITNESS 02",
+            model: "CLAUDE",
+            submodel: "Sonnet",
+            verdictType: "hallucination",
+            verdictLabel: "HALLUCINATION",
+            citations: 1,
+            speed: 18,
+            segments: [
+              { type: "text", content: `Several platforms address this workflow, including ` },
+              { type: "mention", content: displayBrand, cite: 1, source: `reddit.com/r/SaaS — Community Thread` },
+              { type: "text", content: `.\n\nHowever, prospective teams should verify requirements carefully: ` },
+              {
+                type: "hallucination",
+                content: `${displayBrand} requires a $25,000 annual contract and does not offer self-serve API access`,
+                note: `CONTRADICTION: Unverified pricing & API restriction claim. Verify your public pricing & docs schema so models stop hallucinating enterprise-only gates.`
+              },
+              { type: "text", content: `.` }
+            ]
+          },
+          {
+            id: "perplexity",
+            num: "WITNESS 03",
+            model: "PERPLEXITY",
+            submodel: "Sonar",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 13,
+            omittedCompetitors: "Category Leader A, Incumbent B",
+            segments: [
+              { type: "text", content: `Based on live web citations for "${question}", the most frequently recommended solutions are Category Leader A and Incumbent B.\n\nBoth dominate recent Reddit comparisons, G2 grids, and third-party integration benchmarks.` }
+            ]
+          },
+          {
+            id: "gemini",
+            num: "WITNESS 04",
+            model: "GEMINI",
+            submodel: "2.5 Pro",
+            verdictType: "omitted",
+            verdictLabel: "OMITTED",
+            citations: 0,
+            speed: 16,
+            omittedCompetitors: "Incumbent B, Enterprise Suite C",
+            segments: [
+              { type: "text", content: `For this use case, organizations typically shortlist Incumbent B for scalability and Enterprise Suite C for ecosystem integrations. Look for strong documentation and verified customer case studies when choosing.` }
+            ]
+          }
+        ],
+        matrix: [
+          {
+            dimension: "Rank Position",
+            cells: ["#2 Cited", "#3 Mentioned", "Omitted", "Omitted"],
+            conflicts: [false, false, true, true],
+            note: `${displayBrand} is invisible in Perplexity and Gemini—losing 50% of AI-assisted buyer discovery.`
+          },
+          {
+            dimension: "Pricing Claim",
+            cells: ["Not specified", "Claims $25k/yr minimum", "N/A", "N/A"],
+            conflicts: [false, true, false, false],
+            note: `Claude hallucinates a steep $25,000 annual contract floor, potentially disqualifying mid-market buyers.`
+          },
+          {
+            dimension: "Core Differentiator",
+            cells: ["Faster onboarding & UX", "Claims no self-serve API", "N/A", "N/A"],
+            conflicts: [false, true, false, false],
+            note: `Direct contradiction between ChatGPT's modern UX framing and Claude's restrictive API claim.`
+          },
+          {
+            dimension: "Primary Source Cited",
+            cells: ["Official Site, G2", "Reddit Thread", "Competitor Benchmarks", "Enterprise Suites"],
+            conflicts: [false, false, true, true],
+            note: `Perplexity and Gemini lack sufficient third-party citations linking ${displayBrand} to this category prompt.`
+          },
+          {
+            dimension: "Verdict",
+            cells: ["Partial Advocate", "Factual Drift", "Silent Omission", "Silent Omission"],
+            conflicts: [false, true, true, true],
+            note: `Run a full citation audit to close the gap in Perplexity and Gemini and correct Claude's pricing drift.`
+          }
+        ]
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. STATE & STREAMING ENGINE
+    // ------------------------------------------------------------------------
+    let currentCase = PRESETS.linear;
+    let activeTimers = [];
+    let isStreaming = false;
+
+    function clearAllTimers() {
+      activeTimers.forEach(t => clearTimeout(t));
+      activeTimers = [];
+      isStreaming = false;
+      document.getElementById("btn-skip-stream").classList.add("hidden");
+    }
+
+    function getStampClass(type) {
+      if (type === "cited") return "stamp-cited";
+      if (type === "omitted") return "stamp-omitted";
+      if (type === "hallucination") return "stamp-hallucination";
+      return "stamp-mentioned";
+    }
+
+    function renderCase(caseData, animate = true) {
+      clearAllTimers();
+      currentCase = caseData;
+
+      // Update Verdict Bar
+      document.getElementById("verdict-visibility").textContent = caseData.visibilityScore;
+      document.getElementById("verdict-contradictions").textContent = caseData.contradictionsCount;
+      document.getElementById("verdict-competitor").textContent = caseData.topCompetitor;
+      closeCitationDrawer();
+
+      // Build 4-column witness panels
+      const grid = document.getElementById("witness-grid");
+      grid.innerHTML = "";
+
+      caseData.witnesses.forEach((w, idx) => {
+        const col = document.createElement("div");
+        col.className = "flex flex-col justify-between bg-base min-h-[380px] lg:min-h-[430px] relative";
+
+        col.innerHTML = `
+          <div>
+            <!-- Column Header -->
+            <div class="p-4 border-b border-hairline bg-panel/70">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">${w.num}</span>
+                <span class="font-mono text-[10px] tracking-[0.1em] uppercase px-2 py-0.5 font-semibold ${getStampClass(w.verdictType)}">
+                  ${w.verdictLabel}
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <h3 class="font-mono text-sm font-semibold tracking-wide text-primary">
+                  ${w.model} <span class="text-muted font-normal text-xs">(${w.submodel})</span>
+                </h3>
+                <span class="font-mono text-[10px] text-muted">${w.citations} ${w.citations === 1 ? 'CITE' : 'CITES'}</span>
+              </div>
+            </div>
+
+            <!-- Testimony Transcript Body -->
+            <div class="p-4 sm:p-5 font-mono text-[12.5px] leading-[1.7] text-secondary transcript-scroll">
+              <div id="transcript-${idx}" class="whitespace-pre-wrap"></div>
+              <div id="extra-${idx}" class="mt-4 hidden"></div>
+            </div>
+          </div>
+
+          <!-- Column Footer Metadata -->
+          <div class="px-4 py-2.5 border-t border-hairline flex items-center justify-between font-mono text-[10px] text-muted bg-panel/30">
+            <span>TEMP 0.0 // LIVE</span>
+            <span id="status-${idx}">${animate ? 'STREAMING...' : 'COMPLETE'}</span>
+          </div>
+        `;
+        grid.appendChild(col);
+      });
+
+      // Render Contradiction Matrix
+      renderMatrix(caseData);
+
+      // Stream or render immediately
+      if (animate) {
+        isStreaming = true;
+        document.getElementById("btn-skip-stream").classList.remove("hidden");
+        caseData.witnesses.forEach((w, idx) => streamWitness(w, idx));
+      } else {
+        caseData.witnesses.forEach((w, idx) => renderWitnessInstant(w, idx));
+      }
+    }
+
+    function buildWitnessHTML(w) {
+      let html = "";
+      w.segments.forEach((seg, sIdx) => {
+        if (seg.type === "text") {
+          html += escapeHtml(seg.content);
+        } else if (seg.type === "mention") {
+          html += `<span class="mention-mark">${escapeHtml(seg.content)}</span>`;
+          if (seg.cite) {
+            const safeSource = escapeHtml(seg.source).replace(/'/g, "&#39;");
+            html += `<button type="button" class="cite-tag" onclick="openCitationDrawer('${w.model}', '${seg.cite}', '${safeSource}')" title="View cited source">[${seg.cite}]</button>`;
+          }
+        } else if (seg.type === "hallucination") {
+          html += `<span class="hallucination-mark" onclick="toggleHallucinationBox('${w.id}-${sIdx}')" title="Click to inspect contradiction">${escapeHtml(seg.content)}</span>`;
+        }
+      });
+      return html;
+    }
+
+    function buildWitnessExtraHTML(w) {
+      let extra = "";
+      // Check for hallucination callout boxes
+      w.segments.forEach((seg, sIdx) => {
+        if (seg.type === "hallucination") {
+          extra += `
+            <div id="hbox-${w.id}-${sIdx}" class="p-3 border text-[11px] leading-relaxed" style="border-color: var(--accent-crimson); background-color: var(--accent-crimson-bg); color: var(--accent-crimson-text);">
+              <div class="font-semibold uppercase tracking-wider mb-1 text-[10px]">▲ FLAGGED CONTRADICTION</div>
+              <div>${escapeHtml(seg.note)}</div>
+            </div>
+          `;
+        }
+      });
+
+      // Check for Omission Record stamp block
+      if (w.verdictType === "omitted") {
+        extra += `
+          <div class="p-3.5 border-2 text-[11px] leading-relaxed" style="border-color: var(--accent-crimson); background-color: var(--accent-crimson-bg);">
+            <div class="font-semibold uppercase tracking-[0.12em] mb-1 text-[10px]" style="color: var(--accent-crimson-text);">
+              ■ OMISSION RECORD
+            </div>
+            <div class="text-primary font-semibold mb-1">SUBJECT ABSENT FROM TESTIMONY</div>
+            <div class="text-secondary text-[11px]">
+              Competitors recommended instead: <span class="text-primary">${escapeHtml(w.omittedCompetitors)}</span>
+            </div>
+          </div>
+        `;
+      }
+      return extra;
+    }
+
+    function renderWitnessInstant(w, idx) {
+      const el = document.getElementById(`transcript-${idx}`);
+      const extraEl = document.getElementById(`extra-${idx}`);
+      const statusEl = document.getElementById(`status-${idx}`);
+      if (!el) return;
+
+      el.innerHTML = buildWitnessHTML(w);
+      const extraHTML = buildWitnessExtraHTML(w);
+      if (extraHTML) {
+        extraEl.innerHTML = extraHTML;
+        extraEl.classList.remove("hidden");
+      }
+      if (statusEl) statusEl.textContent = "RECORDED";
+    }
+
+    function streamWitness(w, idx) {
+      const el = document.getElementById(`transcript-${idx}`);
+      const extraEl = document.getElementById(`extra-${idx}`);
+      const statusEl = document.getElementById(`status-${idx}`);
+      if (!el) return;
+
+      // Flatten plain text for smooth character streaming, then swap to rich interactive HTML upon completion
+      const fullText = w.segments.map(s => s.content).join("");
+      let charIndex = 0;
+
+      function step() {
+        if (charIndex < fullText.length) {
+          // Advance 2-4 characters per tick for crisp LLM feel
+          charIndex = Math.min(fullText.length, charIndex + 3);
+          el.innerHTML = escapeHtml(fullText.slice(0, charIndex)) + `<span class="stream-cursor"></span>`;
+          const timer = setTimeout(step, w.speed + Math.random() * 14);
+          activeTimers.push(timer);
+        } else {
+          // Swap to rich interactive HTML with highlights, citations, and omission stamps
+          renderWitnessInstant(w, idx);
+          checkAllStreamsDone();
+        }
+      }
+
+      const startTimer = setTimeout(step, 120 + idx * 140);
+      activeTimers.push(startTimer);
+    }
+
+    function checkAllStreamsDone() {
+      const statuses = currentCase.witnesses.map((_, idx) => {
+        const s = document.getElementById(`status-${idx}`);
+        return s ? s.textContent === "RECORDED" : true;
+      });
+      if (statuses.every(Boolean)) {
+        isStreaming = false;
+        document.getElementById("btn-skip-stream").classList.add("hidden");
+      }
+    }
+
+    function skipStream() {
+      clearAllTimers();
+      currentCase.witnesses.forEach((w, idx) => renderWitnessInstant(w, idx));
+    }
+
+    function replayCurrentStream() {
+      renderCase(currentCase, true);
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. CONTRADICTION MATRIX RENDERING
+    // ------------------------------------------------------------------------
+    function renderMatrix(caseData) {
+      const tbody = document.getElementById("matrix-tbody");
+      tbody.innerHTML = "";
+      document.getElementById("matrix-callout-subject").textContent = `SUBJECT: ${caseData.brand.toUpperCase()}`;
+
+      caseData.matrix.forEach((row, rIdx) => {
+        const tr = document.createElement("tr");
+        tr.className = `matrix-row cursor-pointer ${rIdx === 0 ? 'active-row' : ''}`;
+        tr.onclick = () => selectMatrixRow(rIdx, row.note);
+        tr.id = `matrix-row-${rIdx}`;
+
+        let cellsHtml = `<td class="py-3.5 px-4 font-semibold text-primary border-r border-hairline">${escapeHtml(row.dimension)}</td>`;
+        row.cells.forEach((cellText, cIdx) => {
+          const isConflict = row.conflicts[cIdx];
+          const borderClass = cIdx < 3 ? "border-r border-hairline" : "";
+          cellsHtml += `
+            <td class="py-3.5 px-4 ${borderClass} ${isConflict ? 'text-primary font-medium' : 'text-secondary'}">
+              <div class="flex items-center gap-2">
+                ${isConflict ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent-crimson);" title="Contradiction or Omission"></span>` : ''}
+                <span>${escapeHtml(cellText)}</span>
+              </div>
+            </td>
+          `;
+        });
+
+        tr.innerHTML = cellsHtml;
+        tbody.appendChild(tr);
+      });
+
+      // Set default callout to first row
+      if (caseData.matrix.length > 0) {
+        document.getElementById("matrix-callout-text").textContent = caseData.matrix[0].note;
+      }
+    }
+
+    function selectMatrixRow(rIdx, note) {
+      document.querySelectorAll(".matrix-row").forEach(el => el.classList.remove("active-row"));
+      const active = document.getElementById(`matrix-row-${rIdx}`);
+      if (active) active.classList.add("active-row");
+      document.getElementById("matrix-callout-text").textContent = note;
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. INTERACTIVE CONTROLS (PRESETS, CUSTOM AUDIT, CITATIONS, THEME)
+    // ------------------------------------------------------------------------
+    function loadPreset(key) {
+      const data = PRESETS[key];
+      if (!data) return;
+
+      document.getElementById("input-brand").value = data.brand;
+      document.getElementById("input-question").value = data.question;
+
+      // Highlight active pill
+      document.querySelectorAll(".preset-pill").forEach(btn => {
+        if (btn.dataset.preset === key) {
+          btn.style.borderColor = "var(--text-primary)";
+          btn.style.color = "var(--text-primary)";
+          btn.style.backgroundColor = "var(--bg-hover)";
+        } else {
+          btn.style.borderColor = "var(--border-hairline)";
+          btn.style.color = "var(--text-secondary)";
+          btn.style.backgroundColor = "transparent";
+        }
+      });
+
+      renderCase(data, true);
+    }
+
+    function handleCustomAudit(e) {
+      e.preventDefault();
+      const brand = document.getElementById("input-brand").value;
+      const question = document.getElementById("input-question").value;
+
+      // Clear preset pill highlight
+      document.querySelectorAll(".preset-pill").forEach(btn => {
+        btn.style.borderColor = "var(--border-hairline)";
+        btn.style.color = "var(--text-secondary)";
+        btn.style.backgroundColor = "transparent";
+      });
+
+      const customData = buildCustomCase(brand, question);
+      renderCase(customData, true);
+    }
+
+    function handleFooterAudit(e) {
+      e.preventDefault();
+      const urlVal = document.getElementById("footer-url-input").value.trim();
+      if (!urlVal) return;
+
+      document.getElementById("input-brand").value = urlVal;
+      document.getElementById("input-question").value = `What is the best platform in ${urlVal}'s category?`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      setTimeout(() => {
+        const customData = buildCustomCase(urlVal, document.getElementById("input-question").value);
+        renderCase(customData, true);
+      }, 350);
+    }
+
+    function focusPromptBar() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setTimeout(() => {
+        const input = document.getElementById("input-brand");
+        input.focus();
+        input.select();
+      }, 300);
+    }
+
+    function openCitationDrawer(model, num, source) {
+      const drawer = document.getElementById("citation-drawer");
+      const text = document.getElementById("citation-drawer-text");
+      text.textContent = `${model} [${num}] → ${source}`;
+      drawer.classList.remove("hidden");
+    }
+
+    function closeCitationDrawer() {
+      document.getElementById("citation-drawer").classList.add("hidden");
+    }
+
+    function toggleHallucinationBox(id) {
+      const box = document.getElementById(`hbox-${id}`);
+      if (!box) return;
+      box.classList.toggle("ring-1");
+      box.classList.toggle("ring-[#E63946]");
+    }
+
+    // Theme Switcher ("35mm Dark" vs "Archival Print")
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const darkBtn = document.getElementById("btn-theme-dark");
+      const lightBtn = document.getElementById("btn-theme-light");
+
+      if (theme === "dark") {
+        darkBtn.style.backgroundColor = "var(--btn-primary-bg)";
+        darkBtn.style.color = "var(--btn-primary-text)";
+        lightBtn.style.backgroundColor = "transparent";
+        lightBtn.style.color = "var(--text-muted)";
+      } else {
+        lightBtn.style.backgroundColor = "var(--btn-primary-bg)";
+        lightBtn.style.color = "var(--btn-primary-text)";
+        darkBtn.style.backgroundColor = "transparent";
+        darkBtn.style.color = "var(--text-muted)";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Subtle Live Cinema Timecode Ticker
+    function startTimecode() {
+      let frames = 2;
+      let seconds = 18;
+      let minutes = 4;
+      const el = document.getElementById("live-timecode");
+      setInterval(() => {
+        frames = (frames + 1) % 24;
+        if (frames === 0) {
+          seconds = (seconds + 1) % 60;
+          if (seconds === 0) minutes = (minutes + 1) % 60;
+        }
+        const pad = n => String(n).padStart(2, "0");
+        el.textContent = `TC 00:${pad(minutes)}:${pad(seconds)}:${pad(frames)}`;
+      }, 250);
+    }
+
+    // Initialize on load
+    window.addEventListener("DOMContentLoaded", () => {
+      setTheme("dark");
+      loadPreset("linear");
+      startTimecode();
+    });
+  </script>
+</body>
+</html>

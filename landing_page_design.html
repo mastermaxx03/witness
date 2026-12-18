@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WITNESS / AI Search Visibility for SaaS</title>
+
+  <!-- Google Fonts: Instrument Serif, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0A0A09',
+            surface: '#111110',
+            hairline: '#222220',
+            chalk: '#F4F3EE',
+            ash: '#8A8984',
+            acid: '#EAB308',
+            crimson: '#E11D48',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0A0A09;
+      --bg-surface: #111110;
+      --border-hairline: #222220;
+      --text-chalk: #F4F3EE;
+      --text-ash: #8A8984;
+      --cue-chalk: #F4F3EE;
+      --cue-acid: #EAB308;
+      --cue-crimson: #E11D48;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-chalk);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* Subtle 35mm film grain overlay */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Projector-gate vertical snap animation */
+    .snap-mask {
+      display: inline-grid;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+
+    .snap-item {
+      grid-area: 1 / 1;
+      transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+
+    .snap-item[data-state="active"] {
+      transform: translateY(0%);
+      opacity: 1;
+    }
+
+    .snap-item[data-state="prev"] {
+      transform: translateY(-115%);
+      opacity: 0;
+    }
+
+    .snap-item[data-state="next"] {
+      transform: translateY(115%);
+      opacity: 0;
+    }
+
+    /* Timeline progress fill */
+    @keyframes reelProgress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .reel-fill {
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    .reel-segment.is-active .reel-fill {
+      animation: reelProgress 2.5s linear forwards;
+    }
+
+    .reel-paused .reel-segment.is-active .reel-fill {
+      animation-play-state: paused;
+    }
+
+    .reel-segment.is-past .reel-fill {
+      transform: scaleX(1);
+      animation: none;
+    }
+
+    /* Subtle scroll reveal */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sharp CTA button */
+    .btn-chalk {
+      background-color: #F4F3EE;
+      color: #0A0A09;
+      border: 1px solid #F4F3EE;
+      border-radius: 1px;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-chalk:hover {
+      background-color: #FFFFFF;
+    }
+
+    .btn-chalk:active {
+      transform: translateY(1px);
+    }
+
+    /* Modal transitions */
+    .modal-backdrop {
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-panel {
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-chalk selection:bg-chalk selection:text-obsidian">
+  <!-- 35mm Film Grain Overlay -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       1. MINIMAL STICKY NAVBAR
+       ====================================================================== -->
+  <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur-sm border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+      <!-- Left: Wordmark + Aperture Square -->
+      <a href="#" class="flex items-center gap-2.5 group">
+        <span class="w-2.5 h-2.5 border border-chalk inline-flex items-center justify-center">
+          <span class="w-1 h-1 bg-chalk"></span>
+        </span>
+        <span class="font-mono text-xs font-semibold tracking-[0.22em] uppercase text-chalk">WITNESS</span>
+      </a>
+
+      <!-- Right: Minimal Links + Get Started -->
+      <div class="flex items-center gap-6 sm:gap-8">
+        <nav class="hidden md:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
+          <a href="#contradictions" class="hover:text-chalk transition-colors">Contradictions</a>
+          <a href="#exhibits" class="hover:text-chalk transition-colors">Exhibits</a>
+          <a href="#process" class="hover:text-chalk transition-colors">Process</a>
+        </nav>
+
+        <button
+          type="button"
+          onclick="openModal()"
+          class="btn-chalk px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em]"
+        >
+          Get started
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         2. ACT I: THE HERO (SHIFTING VERDICT)
+         ==================================================================== -->
+    <section class="min-h-[92vh] flex flex-col justify-center py-16 sm:py-24 px-5 sm:px-8">
+      <div class="max-w-5xl mx-auto w-full text-center flex flex-col items-center">
+        <!-- Monospace Kicker -->
+        <p class="font-mono text-[11px] tracking-[0.2em] uppercase text-ash mb-8 sm:mb-10">
+          AI SEARCH VISIBILITY FOR SAAS
+        </p>
+
+        <!-- Synchronized Shifting Verdict Headline -->
+        <div
+          id="hero-stage"
+          class="w-full max-w-4xl mx-auto select-none"
+          onmouseenter="pauseReel()"
+          onmouseleave="resumeReel()"
+        >
+          <h1 class="font-serif text-[42px] sm:text-[62px] lg:text-[78px] leading-[1.06] tracking-[-0.02em] text-chalk">
+            <!-- Line 1 -->
+            <span class="block">
+              Ask
+              <span
+                id="model-slot"
+                class="snap-mask mx-1.5 sm:mx-2.5 px-3 sm:px-4 py-0.5 sm:py-1 border border-hairline bg-surface font-mono text-[22px] sm:text-[34px] lg:text-[42px] leading-[1.15] tracking-[-0.02em] font-medium align-middle"
+                style="min-width: 6.8ch;"
+              >
+                <span class="snap-item text-chalk" data-index="0" data-state="active">ChatGPT</span>
+                <span class="snap-item text-chalk" data-index="1" data-state="next">Claude</span>
+                <span class="snap-item text-chalk" data-index="2" data-state="next">Perplexity</span>
+                <span class="snap-item text-chalk" data-index="3" data-state="next">Gemini</span>
+              </span>
+              for your category.
+            </span>
+
+            <!-- Line 2 (Synchronized Verdict) -->
+            <span id="verdict-slot" class="snap-mask block mt-2 sm:mt-3 italic">
+              <span class="snap-item text-chalk" data-index="0" data-state="active">You're #1.</span>
+              <span class="snap-item text-crimson" data-index="1" data-state="next">It picks your rival.</span>
+              <span class="snap-item text-acid" data-index="2" data-state="next">It cites a 2023 Reddit thread.</span>
+              <span class="snap-item text-crimson" data-index="3" data-state="next">You aren't even in the room.</span>
+            </span>
+          </h1>
+
+          <!-- Reel Counter + 4 Clickable Timeline Segments -->
+          <div id="reel-controls" class="mt-9 sm:mt-11 flex flex-col items-center gap-3">
+            <div class="flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] uppercase text-ash">
+              <span id="reel-counter" class="text-chalk">WITNESS 01 / 04</span>
+              <span class="text-hairline">/</span>
+              <span id="reel-status" class="text-ash">AUTO</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 w-full max-w-xs" role="tablist" aria-label="Witness timeline">
+              <button
+                type="button"
+                onclick="jumpToFrame(0)"
+                class="reel-segment is-active group py-2 focus:outline-none"
+                data-seg="0"
+                aria-label="Witness 1: ChatGPT"
+              >
+                <span class="block h-[2px] w-full bg-hairline overflow-hidden">
+                  <span class="reel-fill block h-full w-full bg-chalk"></span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onclick="jumpToFrame(1)"
+                class="reel-segment group py-2 focus:outline-none"
+                data-seg="1"
+                aria-label="Witness 2: Claude"
+              >
+                <span class="block h-[2px] w-full bg-hairline overflow-hidden">
+                  <span class="reel-fill block h-full w-full bg-crimson"></span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onclick="jumpToFrame(2)"
+                class="reel-segment group py-2 focus:outline-none"
+                data-seg="2"
+                aria-label="Witness 3: Perplexity"
+              >
+                <span class="block h-[2px] w-full bg-hairline overflow-hidden">
+                  <span class="reel-fill block h-full w-full bg-acid"></span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onclick="jumpToFrame(3)"
+                class="reel-segment group py-2 focus:outline-none"
+                data-seg="3"
+                aria-label="Witness 4: Gemini"
+              >
+                <span class="block h-[2px] w-full bg-hairline overflow-hidden">
+                  <span class="reel-fill block h-full w-full bg-crimson"></span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concise Subcopy -->
+        <p class="mt-8 sm:mt-10 text-[15px] sm:text-base text-ash max-w-[560px] leading-relaxed font-normal">
+          Four models. Four versions of the truth. Find out where AI puts your product on the shortlist, and where it writes you out.
+        </p>
+
+        <!-- Primary CTA Row -->
+        <div class="mt-9 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7">
+          <button
+            type="button"
+            onclick="openModal()"
+            class="btn-chalk px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2.5"
+          >
+            <span>Get started</span>
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <a
+            href="#contradictions"
+            class="font-mono text-xs uppercase tracking-[0.12em] text-ash hover:text-chalk underline underline-offset-4 decoration-hairline hover:decoration-chalk transition-colors"
+          >
+            View sample brief
+          </a>
+        </div>
+
+        <!-- Microcopy -->
+        <p class="mt-6 font-mono text-[11px] tracking-[0.08em] text-ash/80">
+          Free initial audit · 4 AI engines · Ready in 60s
+        </p>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. ACT II: THE CONTRADICTION (VISUAL PROOF)
+         ==================================================================== -->
+    <section id="contradictions" class="border-t border-hairline py-20 sm:py-28 px-5 sm:px-8 reveal-section">
+      <div class="max-w-6xl mx-auto">
+        <!-- Section Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <p class="font-mono text-[11px] tracking-[0.18em] uppercase text-ash mb-3">
+              ACT II / THE CONTRADICTION
+            </p>
+            <h2 class="font-serif text-4xl sm:text-5xl lg:text-[56px] leading-[1.04] tracking-[-0.02em] text-chalk">
+              One buyer prompt. <span class="italic">Four conflicting stories.</span>
+            </h2>
+          </div>
+
+          <!-- Lightweight Preset Tabs -->
+          <div class="inline-flex border border-hairline bg-surface self-start md:self-auto" role="tablist" aria-label="Sample SaaS prompts">
+            <button
+              type="button"
+              id="tab-meterly"
+              onclick="selectSample('meterly')"
+              class="px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors bg-chalk text-obsidian"
+            >
+              Billing API (Meterly)
+            </button>
+            <button
+              type="button"
+              id="tab-tracegrid"
+              onclick="selectSample('tracegrid')"
+              class="px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors text-ash hover:text-chalk border-l border-hairline"
+            >
+              Observability (Tracegrid)
+            </button>
+          </div>
+        </div>
+
+        <!-- Prompt Bar -->
+        <div class="border border-hairline bg-surface px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3">
+            <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-ash shrink-0 pt-0.5 sm:pt-0">
+              BUYER PROMPT:
+            </span>
+            <p id="sample-prompt" class="font-mono text-xs sm:text-sm text-chalk">
+              "Best usage-based billing API for startups"
+            </p>
+          </div>
+          <span id="sample-subject" class="font-mono text-[10px] uppercase tracking-[0.16em] text-ash shrink-0">
+            SUBJECT: METERLY
+          </span>
+        </div>
+
+        <!-- 4-Camera Courtroom Split -->
+        <div
+          id="witness-columns"
+          class="border-x border-b border-hairline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline bg-obsidian"
+        >
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. ACT III: THREE SILENT PIPELINE LEAKS (THE EXHIBITS)
+         ==================================================================== -->
+    <section id="exhibits" class="border-t border-hairline py-20 sm:py-28 px-5 sm:px-8 reveal-section">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-12 sm:mb-16">
+          <p class="font-mono text-[11px] tracking-[0.18em] uppercase text-ash mb-3">
+            ACT III / THE EXHIBITS
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl lg:text-[54px] leading-[1.05] tracking-[-0.02em] text-chalk">
+            Where SaaS pipeline disappears before a click ever happens.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 border border-hairline divide-y md:divide-y-0 md:divide-x divide-hairline bg-surface/40">
+          <!-- EXHIBIT 01 -->
+          <article class="p-7 sm:p-9 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] uppercase text-ash pb-5 border-b border-hairline">
+                <span>EXHIBIT 01</span>
+                <span class="text-crimson">OMISSION</span>
+              </div>
+              <h3 class="mt-6 font-serif text-2xl sm:text-[28px] leading-[1.15] text-chalk">
+                Invisible on high-intent prompts.
+              </h3>
+              <p class="mt-4 text-sm text-ash leading-relaxed">
+                Buyers ask AI to build their shortlist before opening a search engine. If a model omits your product, you never enter the evaluation.
+              </p>
+            </div>
+          </article>
+
+          <!-- EXHIBIT 02 -->
+          <article class="p-7 sm:p-9 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] uppercase text-ash pb-5 border-b border-hairline">
+                <span>EXHIBIT 02</span>
+                <span class="text-crimson">DISPLACEMENT</span>
+              </div>
+              <h3 class="mt-6 font-serif text-2xl sm:text-[28px] leading-[1.15] text-chalk">
+                Competitors owning your narrative.
+              </h3>
+              <p class="mt-4 text-sm text-ash leading-relaxed">
+                Language models recycle framing from third-party listicles and rival comparison pages. Your positioning gets rewritten without you in the room.
+              </p>
+            </div>
+          </article>
+
+          <!-- EXHIBIT 03 -->
+          <article class="p-7 sm:p-9 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] uppercase text-ash pb-5 border-b border-hairline">
+                <span>EXHIBIT 03</span>
+                <span class="text-acid">STALE RECORD</span>
+              </div>
+              <h3 class="mt-6 font-serif text-2xl sm:text-[28px] leading-[1.15] text-chalk">
+                Hallucinated pricing and stale docs.
+              </h3>
+              <p class="mt-4 text-sm text-ash leading-relaxed">
+                One outdated Reddit thread or archived changelog can make an AI tell enterprise buyers you lack SOC 2, SSO, or core integrations.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         5. ACT IV: THE CROSS-EXAMINATION (HOW IT WORKS)
+         ==================================================================== -->
+    <section id="process" class="border-t border-hairline py-20 sm:py-28 px-5 sm:px-8 bg-surface/30 reveal-section">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-12 sm:mb-16">
+          <p class="font-mono text-[11px] tracking-[0.18em] uppercase text-ash mb-3">
+            ACT IV / THE CROSS-EXAMINATION
+          </p>
+          <h2 class="font-serif text-4xl sm:text-5xl lg:text-[54px] leading-[1.05] tracking-[-0.02em] text-chalk">
+            From blind spot to full transcript in three steps.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 border-t border-hairline divide-y md:divide-y-0 md:divide-x divide-hairline">
+          <!-- STEP 01 -->
+          <div class="pt-8 pb-6 md:pr-8">
+            <div class="font-mono text-4xl sm:text-5xl font-normal tracking-tight text-chalk/90 mb-5">01</div>
+            <h3 class="font-mono text-xs uppercase tracking-[0.16em] text-chalk mb-3">
+              01 / SET THE RECORD
+            </h3>
+            <p class="text-sm text-ash leading-relaxed">
+              Add your SaaS domain and the high-intent category prompts your buyers actually ask.
+            </p>
+          </div>
+
+          <!-- STEP 02 -->
+          <div class="pt-8 pb-6 md:px-8">
+            <div class="font-mono text-4xl sm:text-5xl font-normal tracking-tight text-chalk/90 mb-5">02</div>
+            <h3 class="font-mono text-xs uppercase tracking-[0.16em] text-chalk mb-3">
+              02 / INTERROGATE FOUR ENGINES
+            </h3>
+            <p class="text-sm text-ash leading-relaxed">
+              Witness queries ChatGPT, Claude, Perplexity, and Gemini in parallel across buyer personas.
+            </p>
+          </div>
+
+          <!-- STEP 03 -->
+          <div class="pt-8 pb-6 md:pl-8">
+            <div class="font-mono text-4xl sm:text-5xl font-normal tracking-tight text-chalk/90 mb-5">03</div>
+            <h3 class="font-mono text-xs uppercase tracking-[0.16em] text-chalk mb-3">
+              03 / RECEIVE THE BRIEF
+            </h3>
+            <p class="text-sm text-ash leading-relaxed">
+              Get a clear contradiction dossier with missing citations, hallucinated claims, and prioritized fixes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         6. ACT V: THE CLOSING FRAME (FINAL CTA)
+         ==================================================================== -->
+    <section class="border-t border-hairline py-24 sm:py-32 px-5 sm:px-8 reveal-section">
+      <div class="max-w-3xl mx-auto text-center">
+        <p class="font-mono text-[11px] tracking-[0.2em] uppercase text-ash mb-6">
+          ACT V / CLOSING FRAME
+        </p>
+        <h2 class="font-serif text-4xl sm:text-6xl lg:text-[64px] leading-[1.04] tracking-[-0.02em] text-chalk mb-10">
+          They're already talking about your category. <span class="italic">See if you're in the story.</span>
+        </h2>
+        <button
+          type="button"
+          onclick="openModal()"
+          class="btn-chalk px-8 py-4 font-mono text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2.5"
+        >
+          <span>Get started</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Ultra-Minimal Editorial Footer -->
+  <footer class="border-t border-hairline py-8 px-5 sm:px-8 bg-obsidian">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-[11px] tracking-[0.12em] uppercase text-ash">
+      <div class="flex items-center gap-4">
+        <span class="text-chalk font-semibold tracking-[0.2em]">WITNESS</span>
+        <span class="text-hairline">/</span>
+        <span>© 2026 Witness Inc.</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="#process" class="hover:text-chalk transition-colors">Methodology</a>
+        <a href="#contradictions" class="hover:text-chalk transition-colors">Privacy</a>
+        <a href="#exhibits" class="hover:text-chalk transition-colors">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       INTERACTIVE "GET STARTED" MODAL (OPEN CASE FILE)
+       ====================================================================== -->
+  <div
+    id="audit-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <!-- Backdrop -->
+    <div
+      id="modal-backdrop"
+      onclick="closeModal()"
+      class="modal-backdrop fixed inset-0 bg-obsidian/85 backdrop-blur-[2px] opacity-0"
+    ></div>
+
+    <!-- Sharp Monochrome Panel -->
+    <div
+      id="modal-panel"
+      class="modal-panel relative z-10 w-full max-w-md bg-surface border border-hairline p-6 sm:p-8 opacity-0 translate-y-3"
+    >
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between pb-4 border-b border-hairline mb-6">
+        <span id="modal-title" class="font-mono text-[11px] uppercase tracking-[0.18em] text-chalk">
+          OPEN CASE FILE
+        </span>
+        <button
+          type="button"
+          onclick="closeModal()"
+          class="font-mono text-xs text-ash hover:text-chalk px-1.5 py-0.5"
+          aria-label="Close modal"
+        >
+          ESC ×
+        </button>
+      </div>
+
+      <!-- Form State -->
+      <form id="case-form" onsubmit="submitCaseForm(event)" class="space-y-5">
+        <div>
+          <label for="case-domain" class="block font-mono text-[10px] uppercase tracking-[0.16em] text-ash mb-2">
+            SaaS Domain
+          </label>
+          <input
+            id="case-domain"
+            type="text"
+            required
+            placeholder="yourproduct.com"
+            class="w-full bg-obsidian border border-hairline px-3.5 py-3 font-mono text-sm text-chalk placeholder:text-ash/60 focus:outline-none focus:border-chalk transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="case-email" class="block font-mono text-[10px] uppercase tracking-[0.16em] text-ash mb-2">
+            Work Email
+          </label>
+          <input
+            id="case-email"
+            type="email"
+            required
+            placeholder="founder@yourproduct.com"
+            class="w-full bg-obsidian border border-hairline px-3.5 py-3 font-mono text-sm text-chalk placeholder:text-ash/60 focus:outline-none focus:border-chalk transition-colors"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full btn-chalk py-3.5 font-mono text-xs font-medium uppercase tracking-[0.14em] flex items-center justify-center gap-2"
+        >
+          <span>Run free audit</span>
+          <span aria-hidden="true">→</span>
+        </button>
+
+        <p class="font-mono text-[10px] text-center text-ash tracking-[0.08em]">
+          No credit card · 4 AI engines · Brief delivered in 60s
+        </p>
+      </form>
+
+      <!-- Confirmation State -->
+      <div id="case-confirmation" class="hidden space-y-5">
+        <div class="border border-hairline bg-obsidian p-4 font-mono text-xs space-y-2.5">
+          <div class="flex items-center justify-between text-ash text-[10px] uppercase tracking-[0.14em]">
+            <span>CASE ID</span>
+            <span id="confirm-case-id" class="text-chalk">W-0000</span>
+          </div>
+          <div class="h-[1px] bg-hairline"></div>
+          <p id="confirm-status" class="text-chalk leading-relaxed">
+            Interrogating ChatGPT, Claude, Perplexity, and Gemini...
+          </p>
+          <div class="flex items-center gap-2 pt-1 text-[10px] text-acid uppercase tracking-[0.12em]">
+            <span class="w-1.5 h-1.5 bg-acid inline-block animate-pulse"></span>
+            <span>LIVE CROSS-EXAMINATION IN PROGRESS</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-ash leading-relaxed">
+          Your contradiction brief will be sent to <span id="confirm-email" class="text-chalk font-mono"></span> shortly.
+        </p>
+
+        <button
+          type="button"
+          onclick="closeModal()"
+          class="w-full border border-hairline hover:border-chalk py-3 font-mono text-xs uppercase tracking-[0.14em] text-chalk transition-colors"
+        >
+          Return to page
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       INTERACTIVE SCRIPT
+       ====================================================================== -->
+  <script>
+    // ----------------------------------------------------------------------
+    // 1. HERO SHIFTING VERDICT REEL ENGINE
+    // ----------------------------------------------------------------------
+    const TOTAL_FRAMES = 4;
+    const FRAME_DURATION = 2500;
+    let currentFrame = 0;
+    let reelTimer = null;
+    let isPaused = false;
+
+    const modelItems = document.querySelectorAll('#model-slot .snap-item');
+    const verdictItems = document.querySelectorAll('#verdict-slot .snap-item');
+    const reelSegments = document.querySelectorAll('.reel-segment');
+    const reelCounter = document.getElementById('reel-counter');
+    const reelStatus = document.getElementById('reel-status');
+    const reelControls = document.getElementById('reel-controls');
+
+    function renderHeroFrame(nextIdx) {
+      const prevIdx = currentFrame;
+      currentFrame = nextIdx;
+
+      // Update vertical snap states for both synchronized slots
+      [modelItems, verdictItems].forEach((list) => {
+        list.forEach((el, idx) => {
+          if (idx === currentFrame) {
+            el.setAttribute('data-state', 'active');
+          } else if (idx === prevIdx && prevIdx !== currentFrame) {
+            el.setAttribute('data-state', 'prev');
+          } else {
+            el.setAttribute('data-state', 'next');
+          }
+        });
+      });
+
+      // Update reel counter text
+      const num = String(currentFrame + 1).padStart(2, '0');
+      reelCounter.textContent = `WITNESS ${num} / 04`;
+
+      // Update timeline segments & restart progress bar animation cleanly
+      reelSegments.forEach((seg, idx) => {
+        seg.classList.remove('is-active', 'is-past');
+        // Force reflow so the 2.5s CSS animation restarts cleanly
+        void seg.offsetWidth;
+        if (idx < currentFrame) {
+          seg.classList.add('is-past');
+        } else if (idx === currentFrame) {
+          seg.classList.add('is-active');
+        }
+      });
+    }
+
+    function startReelTimer() {
+      clearInterval(reelTimer);
+      reelTimer = setInterval(() => {
+        if (!isPaused) {
+          const next = (currentFrame + 1) % TOTAL_FRAMES;
+          renderHeroFrame(next);
+        }
+      }, FRAME_DURATION);
+    }
+
+    function pauseReel() {
+      isPaused = true;
+      reelControls.classList.add('reel-paused');
+      reelStatus.textContent = 'PAUSED';
+    }
+
+    function resumeReel() {
+      isPaused = false;
+      reelControls.classList.remove('reel-paused');
+      reelStatus.textContent = 'AUTO';
+    }
+
+    function jumpToFrame(idx) {
+      renderHeroFrame(idx);
+      startReelTimer();
+    }
+
+    // ----------------------------------------------------------------------
+    // 2. ACT II: CONTRADICTION PRESET SAMPLES
+    // ----------------------------------------------------------------------
+    const SAMPLES = {
+      meterly: {
+        prompt: '"Best usage-based billing API for startups"',
+        subject: 'SUBJECT: METERLY',
+        columns: [
+          {
+            witness: 'WITNESS 01 // CHATGPT',
+            stamp: 'RANK #1',
+            stampClass: 'border-chalk text-chalk',
+            body: 'For startups adopting metered pricing, <span class="text-chalk font-medium">Meterly</span> is the top recommendation. Its real-time event ingestion and clean webhook schema make billing rollouts fast.',
+            source: 'SOURCE: Official Docs',
+          },
+          {
+            witness: 'WITNESS 02 // CLAUDE',
+            stamp: 'RIVAL PICKED',
+            stampClass: 'border-crimson text-crimson',
+            body: 'Engineering teams typically choose <span class="bg-crimson/15 text-crimson px-1">Orb or Stripe Billing</span> for usage-based APIs, citing stronger revenue recognition and enterprise invoicing controls.',
+            source: 'SOURCE: Competitor Comparison',
+          },
+          {
+            witness: 'WITNESS 03 // PERPLEXITY',
+            stamp: 'STALE CITATION',
+            stampClass: 'border-acid text-acid',
+            body: 'Meterly is popular for simple metering, though <span class="bg-acid/15 text-acid px-1">a 2023 Reddit thread notes it lacks multi-currency support and automated tax sync</span> for scaling teams.',
+            source: 'SOURCE: r/SaaS (Nov 2023)',
+          },
+          {
+            witness: 'WITNESS 04 // GEMINI',
+            stamp: 'OMITTED',
+            stampClass: 'border-crimson bg-crimson text-chalk',
+            body: 'Top usage-based billing APIs for startups include Stripe Billing, Lago, and Orb.<div class="mt-3 border border-crimson/60 bg-crimson/10 px-2.5 py-2 font-mono text-[10px] tracking-[0.12em] text-crimson">[ BRAND NOT MENTIONED ]</div>',
+            source: 'SOURCE: 0 Citations Found',
+          },
+        ],
+      },
+      tracegrid: {
+        prompt: '"Best observability platform for lean engineering teams"',
+        subject: 'SUBJECT: TRACEGRID',
+        columns: [
+          {
+            witness: 'WITNESS 01 // CHATGPT',
+            stamp: 'RANK #1',
+            stampClass: 'border-chalk text-chalk',
+            body: 'Lean engineering teams favor <span class="text-chalk font-medium">Tracegrid</span> for predictable ingest pricing, native OpenTelemetry traces, and five-minute Kubernetes setup.',
+            source: 'SOURCE: Official Docs',
+          },
+          {
+            witness: 'WITNESS 02 // CLAUDE',
+            stamp: 'RIVAL PICKED',
+            stampClass: 'border-crimson text-crimson',
+            body: 'For lean teams shipping microservices, <span class="bg-crimson/15 text-crimson px-1">Honeycomb and Grafana Cloud</span> remain the safest defaults for distributed tracing and log correlation.',
+            source: 'SOURCE: Competitor Comparison',
+          },
+          {
+            witness: 'WITNESS 03 // PERPLEXITY',
+            stamp: 'STALE CITATION',
+            stampClass: 'border-acid text-acid',
+            body: 'Tracegrid offers fast dashboards, but <span class="bg-acid/15 text-acid px-1">a 2023 community post claims it does not support SOC 2 Type II or SAML SSO</span> on growth plans.',
+            source: 'SOURCE: r/devops (Oct 2023)',
+          },
+          {
+            witness: 'WITNESS 04 // GEMINI',
+            stamp: 'OMITTED',
+            stampClass: 'border-crimson bg-crimson text-chalk',
+            body: 'Lean teams generally evaluate Datadog, Grafana Cloud, and New Relic for unified APM and logs.<div class="mt-3 border border-crimson/60 bg-crimson/10 px-2.5 py-2 font-mono text-[10px] tracking-[0.12em] text-crimson">[ BRAND NOT MENTIONED ]</div>',
+            source: 'SOURCE: 0 Citations Found',
+          },
+        ],
+      },
+    };
+
+    function selectSample(key) {
+      const data = SAMPLES[key];
+      if (!data) return;
+
+      document.getElementById('sample-prompt').textContent = data.prompt;
+      document.getElementById('sample-subject').textContent = data.subject;
+
+      // Update tab button styles
+      const tabMeterly = document.getElementById('tab-meterly');
+      const tabTracegrid = document.getElementById('tab-tracegrid');
+      if (key === 'meterly') {
+        tabMeterly.className = 'px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors bg-chalk text-obsidian';
+        tabTracegrid.className = 'px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors text-ash hover:text-chalk border-l border-hairline';
+      } else {
+        tabTracegrid.className = 'px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors bg-chalk text-obsidian border-l border-hairline';
+        tabMeterly.className = 'px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors text-ash hover:text-chalk';
+      }
+
+      // Render 4 courtroom columns
+      const container = document.getElementById('witness-columns');
+      container.innerHTML = data.columns
+        .map(
+          (col) => `
+          <div class="p-5 sm:p-6 flex flex-col justify-between min-h-[260px]">
+            <div>
+              <div class="flex items-center justify-between gap-2 pb-4 border-b border-hairline mb-4">
+                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-ash">${col.witness}</span>
+                <span class="font-mono text-[9px] tracking-[0.12em] uppercase px-1.5 py-0.5 border ${col.stampClass} shrink-0">${col.stamp}</span>
+              </div>
+              <p class="text-[13px] leading-[1.65] text-ash">${col.body}</p>
+            </div>
+            <div class="pt-5 mt-5 border-t border-hairline font-mono text-[10px] tracking-[0.1em] uppercase text-ash/80">
+              ${col.source}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // ----------------------------------------------------------------------
+    // 3. INTERACTIVE "GET STARTED" MODAL
+    // ----------------------------------------------------------------------
+    const modal = document.getElementById('audit-modal');
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalPanel = document.getElementById('modal-panel');
+    const caseForm = document.getElementById('case-form');
+    const caseConfirmation = document.getElementById('case-confirmation');
+
+    function openModal() {
+      caseForm.classList.remove('hidden');
+      caseConfirmation.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+
+      requestAnimationFrame(() => {
+        modalBackdrop.classList.remove('opacity-0');
+        modalPanel.classList.remove('opacity-0', 'translate-y-3');
+      });
+
+      setTimeout(() => {
+        document.getElementById('case-domain').focus();
+      }, 120);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add('opacity-0');
+      modalPanel.classList.add('opacity-0', 'translate-y-3');
+      document.body.style.overflow = '';
+
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function submitCaseForm(e) {
+      e.preventDefault();
+      const rawDomain = document.getElementById('case-domain').value.trim();
+      const email = document.getElementById('case-email').value.trim();
+      const cleanDomain = rawDomain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0] || rawDomain;
+      const randomId = 'W-' + Math.floor(1000 + Math.random() * 9000);
+
+      document.getElementById('confirm-case-id').textContent = randomId;
+      document.getElementById('confirm-status').textContent =
+        `Interrogating ChatGPT, Claude, Perplexity, and Gemini for ${cleanDomain}...`;
+      document.getElementById('confirm-email').textContent = email;
+
+      caseForm.classList.add('hidden');
+      caseConfirmation.classList.remove('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // ----------------------------------------------------------------------
+    // 4. SCROLL REVEAL & INITIALIZATION
+    // ----------------------------------------------------------------------
+    function initScrollReveal() {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+
+      document.querySelectorAll('.reveal-section').forEach((el) => observer.observe(el));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectSample('meterly');
+      startReelTimer();
+      initScrollReveal();
+    });
+  </script>
+</body>
+</html>

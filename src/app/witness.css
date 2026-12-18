@@ -1,0 +1,116 @@
+.film-grain {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:root {
+  color-scheme: dark;
+  --w-obsidian: 10 10 9;
+  --w-surface: 17 17 16;
+  --w-hairline: 48 48 45;
+  --w-chalk: 244 243 238;
+  --w-ash: 157 156 149;
+  --w-acid: 234 179 8;
+  --w-crimson: 244 57 91;
+}
+:root.light {
+  color-scheme: light;
+  --w-obsidian: 244 239 226;
+  --w-surface: 237 231 216;
+  --w-hairline: 197 188 170;
+  --w-chalk: 30 28 24;
+  --w-ash: 97 90 79;
+  --w-acid: 138 85 0;
+  --w-crimson: 165 24 47;
+}
+html {
+  scroll-padding-top: 64px;
+}
+body {
+  background: rgb(var(--w-obsidian));
+  font-family: var(--font-inter), sans-serif;
+}
+.witness :focus-visible,
+.case-panel :focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+.btn-chalk {
+  @apply bg-chalk text-obsidian border border-chalk hover:bg-obsidian hover:text-chalk;
+}
+.gate {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.gate > span {
+  grid-area: 1/1;
+  visibility: hidden;
+  align-self: center;
+}
+.gate > span[aria-hidden="false"] {
+  visibility: visible;
+  animation: advance 145ms steps(4, end);
+}
+@keyframes advance {
+  from {
+    transform: translateY(102%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes register {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.register {
+  animation: register 115ms steps(3, end);
+}
+@keyframes expose {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.exposure {
+  animation: expose 2500ms linear forwards;
+  transform-origin: left;
+}
+@keyframes witness-beat {
+  0%,
+  100% {
+    transform: scale(0.9);
+    filter: drop-shadow(0 0 0 rgb(var(--w-acid) / 0));
+    opacity: 0.78;
+  }
+  45% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 6px rgb(var(--w-acid) / 0.65));
+    opacity: 1;
+  }
+}
+.witness-beat {
+  animation: witness-beat 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate > span[aria-hidden="false"],
+  .register,
+  .witness-beat {
+    animation: none;
+  }
+}
+
+.audit-start:has([aria-busy="true"]) .audit-intro, .audit-start:has([aria-busy="true"]) + #recent {display:none}
