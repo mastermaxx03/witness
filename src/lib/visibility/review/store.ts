@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import type { ReviewDraft, Engine, Prompt } from "../types";
+import { dedupeCompetitors } from "../discovery/competitors";
 import { engineOptions } from "./engines";
 import { issue } from "./rules";
 import { confirm } from "../runner/confirm";
@@ -34,7 +35,7 @@ export async function readReview(id: string) {
     category: row.category,
     isDirectory: row.is_directory,
     useCases: row.use_cases,
-    competitors: row.competitors,
+    competitors: dedupeCompetitors(row.competitors),
     prompts: row.prompts ?? [],
     questionCount: row.question_count,
     trialsPerQuestion: row.trials_per_question,

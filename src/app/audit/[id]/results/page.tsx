@@ -23,7 +23,7 @@ export default async function Results({
     <div className="witness min-h-screen bg-obsidian text-chalk">
       <div className="film-grain" aria-hidden />
       <header className="border-b border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+        <div className="w-full px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between">
           <Wordmark />
           <FilmSwitch />
         </div>

@@ -11,7 +11,7 @@ export default function Home() {
     <div className="witness bg-obsidian text-chalk selection:bg-chalk selection:text-obsidian">
       <div className="film-grain" aria-hidden="true" />
       <header className="sticky top-0 z-40 bg-obsidian border-b border-hairline">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+        <div className="w-full px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between">
           <Wordmark />
 
           <div className="flex items-center gap-3 sm:gap-5 lg:gap-7">

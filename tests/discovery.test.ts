@@ -5,7 +5,10 @@ import { memoryCache } from "@/lib/visibility/cache/memory";
 import type { Provider } from "@/lib/visibility/types";
 import { expect, it, vi } from "vitest";
 import { domain } from "@/lib/visibility/discovery/domains";
-import { competitors } from "@/lib/visibility/discovery/competitors";
+import {
+  competitors,
+  dedupeCompetitors,
+} from "@/lib/visibility/discovery/competitors";
 import { discover } from "@/lib/visibility/discovery";
 import type { DiscoveryDependencies } from "@/lib/visibility/types";
 
@@ -91,6 +94,61 @@ it("keeps project identities separate, merges verified homepages and skips issue
       domain: "github.com",
       selected: false,
       repository: "github.com/team/two",
+    },
+  ]);
+});
+
+it("merges official homepages and org repos sharing the same classified product name", () => {
+  const results = competitors(
+    [
+      [
+        { url: "https://www.appsmith.com", productName: "Appsmith" },
+        {
+          url: "https://github.com/appsmithorg/appsmith",
+          productName: "Appsmith",
+        },
+        { url: "https://retool.com", productName: "Retool" },
+        { url: "https://tryretool.com", productName: "Retool" },
+      ],
+    ],
+    product,
+  );
+  expect(results).toEqual([
+    {
+      name: "Appsmith",
+      domain: "appsmith.com",
+      repository: "github.com/appsmithorg/appsmith",
+      frequency: 1,
+      selected: false,
+    },
+    {
+      name: "Retool",
+      domain: "retool.com",
+      frequency: 1,
+      selected: false,
+    },
+  ]);
+});
+
+it("deduplicates legacy saved competitor entries by name and location", () => {
+  expect(
+    dedupeCompetitors([
+      { name: "Appsmith", domain: "appsmith.com", frequency: 1, selected: true },
+      {
+        name: "Appsmith",
+        domain: "github.com",
+        repository: "github.com/appsmithorg/appsmith",
+        frequency: 1,
+        selected: false,
+      },
+    ]),
+  ).toEqual([
+    {
+      name: "Appsmith",
+      domain: "appsmith.com",
+      repository: "github.com/appsmithorg/appsmith",
+      frequency: 1,
+      selected: true,
     },
   ]);
 });

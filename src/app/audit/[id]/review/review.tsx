@@ -526,13 +526,8 @@ export default function Review(props: Props) {
         >
           {confirmed ? "Start confirmed audit →" : "Run audit →"}
         </button>
-        <p className="mt-3 text-xs text-ash leading-relaxed">
-          {confirmed
-            ? "Start the saved setup or edit your selections."
-            : "Starts the selected engines. Google Search is scored separately."}
-        </p>
         {(error || problem) && (
-          <p role="alert" className="text-sm mt-3">
+          <p role="alert" className="text-sm text-crimson mt-3">
             {error || problem}{" "}
             {dirty && (
               <button className="underline" onClick={() => persist(false)}>
@@ -541,6 +536,16 @@ export default function Review(props: Props) {
             )}
           </p>
         )}
+        {!error && !problem && editing && (
+          <p className="text-xs text-amber mt-3">
+            Save or cancel your open edit to run.
+          </p>
+        )}
+        <p className="mt-3 text-xs text-ash leading-relaxed">
+          {confirmed
+            ? "Start the saved setup or edit your selections."
+            : "Starts the selected engines. Google Search is scored separately."}
+        </p>
       </aside>
     </div>
   );

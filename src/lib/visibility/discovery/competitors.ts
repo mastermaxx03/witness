@@ -1,4 +1,5 @@
 import type { Competitor, Product, SearchResult } from "../types";
+import { normalized } from "../review/rules";
 import { domain, websiteUrl } from "./domains";
 
 const blocked = new Set([
@@ -143,6 +144,18 @@ function identity(hit: SearchResult, target: Target) {
   }
 }
 
+function repoMatchesBrand(repo: string | undefined, name: string) {
+  if (!repo) return false;
+  const [owner, project] = repo.toLowerCase().split("/").slice(1);
+  if (!owner || !project) return false;
+  const compact = name.replace(/[^a-z0-9]/g, "");
+  return (
+    (owner === name ||
+      (compact.length > 0 && owner.startsWith(compact))) &&
+    project === name
+  );
+}
+
 export function eligibleHit(hit: SearchResult, target: Target) {
   return Boolean(identity(hit, target));
 }
@@ -158,8 +171,8 @@ export function competitors(searches: SearchResult[][], target: Target) {
       return [{ hit, ...ref }];
     }),
   );
-  // Infer a pairing only when the product name, domain label, owner and repo
-  // all agree. Ambiguous names and unrelated forks stay separate.
+  // Infer a pairing when product name, domain label, brand org and repo agree.
+  // Unrelated third-party forks stay separate.
   const sites = new Map<string, Set<string>>();
   for (const { hit, site, repo } of groups.flat()) {
     const name = hit.productName?.toLowerCase();
@@ -171,7 +184,7 @@ export function competitors(searches: SearchResult[][], target: Target) {
   for (const { hit, repo } of groups.flat()) {
     const name = hit.productName?.toLowerCase();
     const key = repo?.toLowerCase();
-    if (!name || key !== "github.com/" + name + "/" + name || verified.has(key))
+    if (!name || !key || !repoMatchesBrand(repo, name) || verified.has(key))
       continue;
     const domains = sites.get(name);
     if (domains?.size === 1) verified.set(key, [...domains][0]);
@@ -198,7 +211,7 @@ export function competitors(searches: SearchResult[][], target: Target) {
       candidates.set(key, item);
     }
   }
-  return [...candidates.values()]
+  return dedupeCompetitors([...candidates.values()])
     .sort(
       (a, b) =>
         b.frequency - a.frequency ||
@@ -206,4 +219,75 @@ export function competitors(searches: SearchResult[][], target: Target) {
         a.name.localeCompare(b.name),
     )
     .slice(0, 10);
+}
+
+function disambiguateRepo(item: Competitor) {
+  if (!item.repository) return item;
+  const slug = item.repository.replace(/^github\.com\//i, "");
+  return { ...item, name: `${item.name} (${slug})` };
+}
+
+export function dedupeCompetitors(items: Competitor[]): Competitor[] {
+  const result: Competitor[] = [];
+  const byName = new Map<string, Competitor>();
+  const byLocation = new Map<string, Competitor>();
+
+  for (const raw of items) {
+    let item = { ...raw };
+    const nameKey = normalized(item.name);
+    const locationKey = normalized(item.repository || item.domain);
+    const byLoc = locationKey ? byLocation.get(locationKey) : undefined;
+    const bySameName = !byLoc && nameKey ? byName.get(nameKey) : undefined;
+    let existing = byLoc ?? bySameName;
+
+    if (bySameName && nameKey) {
+      const itemIsOtherRepo =
+        item.domain === "github.com" &&
+        Boolean(item.repository) &&
+        !repoMatchesBrand(item.repository, nameKey);
+      const existingIsOtherRepo =
+        bySameName.domain === "github.com" &&
+        Boolean(bySameName.repository) &&
+        !repoMatchesBrand(bySameName.repository, nameKey);
+
+      if (itemIsOtherRepo && !existingIsOtherRepo) {
+        item = disambiguateRepo(item);
+        existing = undefined;
+      } else if (existingIsOtherRepo && !itemIsOtherRepo) {
+        const renamed = disambiguateRepo(bySameName);
+        bySameName.name = renamed.name;
+        byName.delete(nameKey);
+        byName.set(normalized(bySameName.name), bySameName);
+        existing = undefined;
+      }
+    }
+
+    if (existing) {
+      if (existing.domain === "github.com" && item.domain !== "github.com") {
+        existing.domain = item.domain;
+      }
+      if (item.repository && !existing.repository) {
+        existing.repository = item.repository;
+      }
+      if (item.directEvidence && !existing.directEvidence) {
+        existing.directEvidence = item.directEvidence;
+      }
+      existing.frequency = Math.max(existing.frequency, item.frequency);
+      existing.selected = existing.selected || item.selected;
+      if (nameKey && existing !== byLoc) byName.set(nameKey, existing);
+      byLocation.set(
+        normalized(existing.repository || existing.domain),
+        existing,
+      );
+      if (locationKey) byLocation.set(locationKey, existing);
+      continue;
+    }
+
+    const finalNameKey = normalized(item.name);
+    result.push(item);
+    if (finalNameKey) byName.set(finalNameKey, item);
+    if (locationKey) byLocation.set(locationKey, item);
+  }
+
+  return result;
 }

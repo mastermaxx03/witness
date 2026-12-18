@@ -51,15 +51,23 @@ export async function website(
   }
   if (!texts.join("").trim()) {
     if (firstError instanceof ServiceError) throw firstError;
-    const code =
-      firstError && typeof firstError === "object" && "code" in firstError
-        ? String((firstError as { code?: unknown }).code)
-        : "";
+    const err =
+      firstError && typeof firstError === "object"
+        ? (firstError as { code?: unknown; cause?: { code?: unknown } })
+        : undefined;
+    const code = String(err?.code ?? err?.cause?.code ?? "");
     if (code === "ENOTFOUND" || code === "EAI_AGAIN") {
       throw new ServiceError("Could not resolve domain " + homeUrl.hostname);
     }
-    if (firstError instanceof Error && firstError.name === "TimeoutError") {
+    if (
+      (firstError instanceof Error && firstError.name === "TimeoutError") ||
+      code === "UND_ERR_CONNECT_TIMEOUT" ||
+      code === "ETIMEDOUT"
+    ) {
       throw new ServiceError("Timed out reading " + homeUrl.hostname);
+    }
+    if (code === "ECONNREFUSED" || code === "ECONNRESET") {
+      throw new ServiceError("Could not reach " + homeUrl.hostname);
     }
     throw new ServiceError(
       "Insufficient website content from " + homeUrl.hostname,

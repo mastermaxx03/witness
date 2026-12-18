@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { engineOptions } from "@/lib/visibility/review/engines";
 import { scope, issue } from "@/lib/visibility/review/rules";
+import { dedupeCompetitors } from "@/lib/visibility/discovery/competitors";
 import { generateQuestions } from "@/lib/visibility/discovery";
 import type { ReviewDraft } from "@/lib/visibility/types";
 
@@ -106,4 +107,22 @@ it("applies brand filtering and deduplication during regeneration", async () => 
       ].map((question) => ({ question })),
   );
   expect(result.map((p) => p.question)).toEqual(["What tracks bugs?"]);
+});
+it("clears duplicate saved competitors so review validation passes", () => {
+  const competitors = [
+    { name: "Appsmith", domain: "appsmith.com", frequency: 1, selected: true },
+    {
+      name: "Appsmith",
+      domain: "github.com",
+      repository: "github.com/appsmithorg/appsmith",
+      frequency: 1,
+      selected: true,
+    },
+  ];
+  expect(issue({ ...draft, competitors }, options)).toBe(
+    "Check for duplicate competitors or the target product.",
+  );
+  expect(
+    issue({ ...draft, competitors: dedupeCompetitors(competitors) }, options),
+  ).toBeUndefined();
 });
