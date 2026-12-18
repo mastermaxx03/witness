@@ -1,3 +1,4 @@
+import { FilmStripBackdrop } from "@/components/landing/film-strip-backdrop";
 import { Wordmark } from "@/components/landing/wordmark";
 
 import { Reel, ThemeSwitch } from "@/components/landing/reel";
@@ -39,7 +40,8 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="min-h-[calc(100svh-65px)] flex flex-col justify-center py-14 sm:py-16 px-5 sm:px-8">
+        <section className="relative isolate min-h-[calc(100svh-65px)] flex flex-col justify-center py-14 sm:py-16 px-5 sm:px-8">
+          <FilmStripBackdrop />
           <div className="max-w-5xl mx-auto w-full text-center flex flex-col items-center">
             <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-ash mb-8 sm:mb-10">
               AI SEARCH VISIBILITY FOR SAAS
@@ -219,7 +221,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="border-t border-hairline py-24 sm:py-32 px-5 sm:px-8">
+        <section className="relative isolate border-t border-hairline py-24 sm:py-32 px-5 sm:px-8">
+          <FilmStripBackdrop quiet />
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="font-serif text-4xl sm:text-6xl lg:text-[64px] leading-[1.04] tracking-[-0.02em] text-chalk mb-10">
               They&apos;re already talking about your category.{" "}

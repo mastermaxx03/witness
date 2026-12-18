@@ -114,3 +114,47 @@ body {
 }
 
 .audit-start:has([aria-busy="true"]) .audit-intro, .audit-start:has([aria-busy="true"]) + #recent {display:none}
+
+.film-strip {
+  position: absolute;
+  left: 0;
+  width: min(17vw, 50% - 440px, 320px);
+  background: rgb(var(--w-surface));
+  color: rgb(var(--w-obsidian));
+  fill: currentColor;
+  font-size: 8px;
+  mask-image: linear-gradient(to right, rgb(var(--w-chalk)) 20%, transparent 100%);
+}
+.film-strip:last-child {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.film-edge {
+  fill: rgb(var(--w-chalk) / 0.28);
+}
+.film-hole {
+  filter: brightness(0.2);
+}
+.film-frame {
+  fill: rgb(var(--w-chalk) / 0.11);
+}
+:root.light .film-frame {
+  fill: rgb(var(--w-ash) / 0.08);
+}
+:root.light .film-hole {
+  filter: none;
+}
+
+/* Keep the perforations and citation marks inside narrow desktop margins. */
+@media (min-width: 1024px) and (max-width: 1152px) {
+  .film-strip {
+    width: calc((50% - 435px) / 0.7);
+    transform-origin: left;
+    transform: scaleX(0.7);
+  }
+  .film-strip:last-child {
+    transform-origin: right;
+    transform: scaleX(-0.7) translateX(100%);
+  }
+}

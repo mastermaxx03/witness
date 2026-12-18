@@ -12,6 +12,26 @@ import { CaseFile, FilmSwitch } from "./case-file";
 
 export const metadata = { title: "New case file / WITNESS" };
 
+function SourceFragments() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-14 hidden select-none grid-cols-[repeat(2,min(17vw,220px))] justify-between gap-y-[17rem] text-left font-mono text-xs tracking-widest text-ash/70 lg:grid"
+    >
+      {["REDDIT THREAD", "PRODUCT DOCS", "G2 CATEGORY", "SERP #1"].map((label) => (
+        <div key={label} className="border-y border-hairline/80 py-4">
+          <div className="flex justify-between">
+            <span>{label}</span>
+            <span>[ ? ]</span>
+          </div>
+          <div className="mt-4 h-1.5 bg-chalk/[0.07]" />
+          <div className="mt-2.5 h-1.5 w-[71%] bg-chalk/[0.07]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Audit() {
   return (
     <div className="witness min-h-screen bg-obsidian text-chalk selection:bg-chalk selection:text-obsidian">
@@ -23,7 +43,8 @@ export default function Audit() {
         </div>
       </header>
       <main className="audit-start min-h-[calc(100svh-65px)] flex flex-col items-center justify-center px-5 py-9 sm:py-10">
-        <div className="text-center audit-intro">
+        <div className="relative w-full text-center audit-intro">
+          <SourceFragments />
           <p className="font-mono uppercase text-[11px] tracking-[.2em] text-ash">
             Case file // 01
           </p>
