@@ -1,7 +1,7 @@
 import { BrandIcon } from "@/components/brand-icon";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { localPreview } from "../review/actions";
+import { auditAccess } from "../review/actions";
 import { snapshot } from "@/lib/visibility/runner/store";
 import { Wordmark } from "@/components/landing/wordmark";
 import { FilmSwitch } from "../../case-file";
@@ -13,7 +13,7 @@ export default async function Results({
 }: {
   params: { id: string };
 }) {
-  if (!(await localPreview())) notFound();
+  if (!(await auditAccess())) notFound();
   const s = await snapshot(id);
   if (!s) notFound();
   if (!s.end || s.status === "failed") redirect("/audit/" + id + "/run");

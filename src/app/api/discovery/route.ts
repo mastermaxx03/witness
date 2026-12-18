@@ -1,3 +1,5 @@
+import { validAuditPost } from "@/lib/audit-access";
+export const maxDuration = 300;
 import { discover } from "@/lib/visibility/discovery";
 import { websiteUrl } from "@/lib/visibility/discovery/domains";
 import {
@@ -10,18 +12,8 @@ import type { DiscoveryInput } from "@/lib/visibility/types";
 export const runtime = "nodejs";
 let active = false;
 export async function POST(request: Request) {
-  // Keep this free-tier preview local until the app has authentication.
-  const origin = request.headers.get("origin");
-  if (
-    !origin ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(
-      new URL(request.url).hostname,
-    ) ||
-    !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin) ||
-    new URL(origin).host !== request.headers.get("host") ||
-    request.headers.get("content-type") !== "application/json"
-  )
-    return new Response("Local preview only", { status: 403 });
+  if (!validAuditPost(request.headers))
+    return new Response("Forbidden", { status: 403 });
   if (active) return new Response("Discovery already running", { status: 429 });
   let input: DiscoveryInput;
   try {

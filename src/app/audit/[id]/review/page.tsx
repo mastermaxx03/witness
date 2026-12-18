@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { Wordmark } from "@/components/landing/wordmark";
 import { FilmSwitch } from "../../case-file";
 import { readReview } from "@/lib/visibility/review/store";
-import { localPreview } from "./actions";
+import { auditAccess } from "./actions";
 import Review from "./review";
 import "./review.css";
 
@@ -14,7 +14,7 @@ export default async function ReviewPage({
 }: {
   params: { id: string };
 }) {
-  if (!(await localPreview())) notFound();
+  if (!(await auditAccess())) notFound();
   const record = await readReview(params.id);
   if (!record) {
     if (await progress(params.id)) redirect("/audit/" + params.id + "/run");

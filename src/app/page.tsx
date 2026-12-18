@@ -1,5 +1,5 @@
 import { Wordmark } from "@/components/landing/wordmark";
-import Link from "next/link";
+
 import { Reel, ThemeSwitch } from "@/components/landing/reel";
 import { Testimony } from "@/components/landing/testimony";
 
@@ -22,18 +22,18 @@ export default function Home() {
               <a href="#process" className="hover:text-chalk">
                 Process
               </a>
-              <Link className="hover:text-chalk" href="/audit#recent">
+              <a className="hover:text-chalk" href="/audit#recent">
                 Recent audits
-              </Link>
+              </a>
             </nav>
             <ThemeSwitch />
 
-            <Link
+            <a
               href="/audit"
               className="btn-chalk px-3 sm:px-4 py-2 font-mono text-xs sm:text-[13px] font-medium uppercase tracking-[0.12em]"
             >
               Get started
-            </Link>
+            </a>
           </div>
         </div>
       </header>
@@ -52,13 +52,13 @@ export default function Home() {
             </p>
 
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7">
-              <Link
+              <a
                 href="/audit"
                 className="btn-chalk px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2.5"
               >
                 <span>Get started</span>
                 <span aria-hidden="true">→</span>
-              </Link>
+              </a>
 
               <a
                 href="#contradictions"
@@ -225,13 +225,13 @@ export default function Home() {
               They&apos;re already talking about your category.{" "}
               <span className="italic">See if you&apos;re in the story.</span>
             </h2>
-            <Link
+            <a
               href="/audit"
               className="btn-chalk px-8 py-4 font-mono text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2.5"
             >
               <span>Get started</span>
               <span aria-hidden="true">→</span>
-            </Link>
+            </a>
           </div>
         </section>
       </main>

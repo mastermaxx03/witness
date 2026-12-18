@@ -1,7 +1,7 @@
 import { BrandIcon } from "@/components/brand-icon";
 import { recent } from "@/lib/visibility/runner/store";
 import { displayGeo } from "@/lib/visibility/geo";
-import { localPreview } from "./[id]/review/actions";
+import { auditAccess } from "./[id]/review/actions";
 import Link from "next/link";
 import { Suspense } from "react";
 import { engineOptions } from "@/lib/visibility/review/engines";
@@ -56,7 +56,7 @@ export default function Audit() {
 }
 
 async function History() {
-  if (!process.env.DATABASE_URL || !(await localPreview()))
+  if (!process.env.DATABASE_URL || !(await auditAccess()))
     return <p>History is unavailable in this preview.</p>;
   const reports = await recent().catch(() => null);
   if (!reports) return <p>Couldn’t load recent audits. Reload to retry.</p>;

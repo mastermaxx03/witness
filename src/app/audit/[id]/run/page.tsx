@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
-import { localPreview } from "../review/actions";
+import { auditAccess } from "../review/actions";
 import { progress } from "@/lib/visibility/runner/store";
 import { Wordmark } from "@/components/landing/wordmark";
 import { FilmSwitch } from "../../case-file";
 import Monitor from "./monitor";
 export const metadata = { title: "Audit progress / WITNESS" };
 export default async function RunPage({ params }: { params: { id: string } }) {
-  if (!(await localPreview())) notFound();
+  if (!(await auditAccess())) notFound();
   const data = await progress(params.id);
   if (!data) notFound();
   return (
