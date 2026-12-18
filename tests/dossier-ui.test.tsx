@@ -159,3 +159,27 @@ it("fixes missing spaces before links, deduplicates chip badges, and shortens op
   expect(html).not.toContain(">https://www.google.com/url?opi=");
   expect(html).not.toContain(">https://docs.sentry.io/platforms/javascript/session-replay/configuration/very-long-url-slug<");
 });
+
+it("keeps the GEO explanation collapsed and averages omissions into the calculation", () => {
+  const rows = ["1. Test https://test.com", "Other"].map((answer, i) => ({
+    ...engine,
+    prompt: "Which tools?",
+    promptId: "1",
+    trial: (i + 1) as 1 | 2,
+    answer,
+    id: String(i),
+    createdAt: new Date(),
+    cacheHit: false,
+    attempts: 1,
+  }));
+  const html = renderToStaticMarkup(
+    <Dossier config={{ ...config, trialsPerQuestion: 2 }} rows={rows} />,
+  );
+  const overview = html.slice(
+    html.indexOf("2 successful answers to unbranded questions"),
+    html.indexOf("AI visibility"),
+  );
+  expect(overview).toContain("How it’s scored");
+  expect(overview).not.toMatch(/<details[^>]*\bopen\b/);
+  expect(overview).toContain("100 points ÷ 2 answers = 50 / 100");
+});

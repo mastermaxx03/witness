@@ -1,4 +1,5 @@
 "use client";
+import { Plus, Minus } from "lucide-react";
 import { BrandIcon } from "@/components/brand-icon";
 import { recommendationIndex } from "@/lib/visibility/recommendations";
 import { flushSync } from "react-dom";
@@ -289,6 +290,54 @@ export default function Dossier({
                   " successful answers to unbranded questions"
                 : "No eligible AI answers"}
             </p>
+            <details className="group mt-2 max-w-xl">
+              <summary className="flex w-fit cursor-pointer list-none items-center gap-2 py-1 font-mono text-xs text-ash hover:text-chalk [&::-webkit-details-marker]:hidden">
+                <Plus size={13} aria-hidden className="group-open:hidden" />
+                <Minus
+                  size={13}
+                  aria-hidden
+                  className="hidden group-open:block"
+                />
+                How it’s scored
+              </summary>
+              <div className="mt-3 border-l border-hairline pl-4 text-sm leading-relaxed text-ash">
+                <p>
+                  Each AI answer earns up to 100 points. If it omits{" "}
+                  {brand.name}, it scores 0, even if it links to your site.
+                </p>
+                <dl className="my-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                  {[
+                    ["Brand mentioned", "55"],
+                    ["Ranked #1", "+30"],
+                    ["Ranked #2–3", "+20"],
+                    ["Ranked #4–5", "+10"],
+                    ["Your domain or a subdomain cited", "+15"],
+                  ].map(([rule, points]) => (
+                    <div className="contents" key={rule}>
+                      <dt>{rule}</dt>
+                      <dd className="text-right font-mono text-chalk">
+                        {points}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>
+                  Only one rank bonus applies. We average successful AI answers
+                  across all engines and trials, including zeros. We exclude
+                  Google Search and questions that name or link to your brand or
+                  a tracked competitor.
+                </p>
+                {headline.value !== null && (
+                  <p className="mt-3 font-mono text-xs text-chalk">
+                    {headline.answers.reduce((sum, a) => sum + a.points, 0)}{" "}
+                    points
+                    {" ÷ "}
+                    {headline.answers.length} answers ={" "}
+                    {displayGeo(headline.value)} / 100
+                  </p>
+                )}
+              </div>
+            </details>
           </div>
         </div>
         <div className="line">
